@@ -1,0 +1,255 @@
+/**
+ * The state of one play, as a pure reducer. The Play page runs the side effects (API calls)
+ * that each phase asks for and feeds the results back in as actions.
+ *
+ *   ready(k) --NEXT--> serving(k) --SERVED--> answering(k) --accepted/pass/timeout--> resolved(k)
+ *   resolved(k) --NEXT--> serving(k+1) ... resolved(N) --NEXT--> finishing --FINISHED--> toResults
+ *
+ * The server owns the clock. The client deadline only drives the fuse and the auto-pass.
+ */
+import { isApiError } from "../api/client";
+import type { AnswerOut, Outcome, ServedPrompt } from "../api/types";
+import type { PromptRecord, ResumeDecision } from "./progress";
+
+export type Feedback =
+  | { kind: "none" }
+  | { kind: "rejected"; nonce: number }
+  | { kind: "suggestion"; text: string; suggestion: string; answerId: number };
+
+export interface PromptOutcome {
+  outcome: Outcome;
+  tier: string | null;
+  tierLabel: string | null;
+  points: number;
+  provisional: boolean;
+  answer: string | null;
+  /** True when the server only told us the prompt was already closed. */
+  unknownScore?: boolean;
+}
+
+export type Phase =
+  | { kind: "ready"; position: number; skipResolved: boolean; notice?: string }
+  | { kind: "serving"; position: number; skipResolved: boolean }
+  | {
+      kind: "answering";
+      position: number;
+      prompt: ServedPrompt;
+      deadlineMs: number;
+      totalSeconds: number;
+      feedback: Feedback;
+      submitting: boolean;
+      pendingSubmit: { text: string; confirmAnswerId?: number } | null;
+      passing: boolean;
+    }
+  | { kind: "resolved"; position: number; prompt: ServedPrompt | null; result: PromptOutcome }
+  | { kind: "finishing" }
+  | { kind: "toResults" }
+  | { kind: "error"; message: string; prev: Phase };
+
+export interface PlayState {
+  promptCount: number | null;
+  total: number;
+  tiers: (string | null)[];
+  known: Record<number, PromptRecord>;
+  phase: Phase;
+  attempt: number;
+}
+
+export type PlayAction =
+  | { type: "NEXT" }
+  | { type: "SERVED"; prompt: ServedPrompt; now: number }
+  | { type: "SUBMIT"; text: string }
+  | { type: "ANSWER_RESULT"; text: string; result: AnswerOut }
+  | { type: "CONFIRM" }
+  | { type: "DECLINE" }
+  | { type: "PASS" }
+  | { type: "EXPIRED" }
+  | { type: "PASS_RESULT"; outcome: Outcome }
+  | { type: "FINISHED" }
+  | { type: "ERROR"; error: unknown }
+  | { type: "RETRY" };
+
+export interface InitOptions {
+  promptCount?: number | null;
+  decision: ResumeDecision;
+  known?: Record<number, PromptRecord>;
+  total?: number;
+}
+
+export function initPlay({ promptCount = null, decision, known = {}, total = 0 }: InitOptions): PlayState {
+  const tiers: (string | null)[] = [];
+  for (const [pos, rec] of Object.entries(known)) tiers[Number(pos) - 1] = rec.tier;
+  let phase: Phase;
+  if (decision.action === "serve") phase = { kind: "serving", position: decision.position, skipResolved: false };
+  else if (decision.action === "finish") phase = { kind: "finishing" };
+  else phase = { kind: "ready", position: decision.position, skipResolved: decision.skipResolved };
+  return { promptCount, total, tiers, known, phase, attempt: 0 };
+}
+
+const RESYNC_CODES = new Set(["prompt_open", "out_of_order", "not_served", "unfinished"]);
+
+function missFor(outcome: Outcome): PromptOutcome {
+  return { outcome, tier: null, tierLabel: null, points: 0, provisional: false, answer: null };
+}
+
+function resolve(state: PlayState, position: number, prompt: ServedPrompt | null, result: PromptOutcome): PlayState {
+  const tiers = state.tiers.slice();
+  tiers[position - 1] = result.tier;
+  const already = state.known[position];
+  // Points already counted on this device (a resume) are not counted twice.
+  const total = already ? state.total : state.total + result.points;
+  const known = { ...state.known, [position]: { tier: result.tier, points: result.points } };
+  return { ...state, tiers, total, known, phase: { kind: "resolved", position, prompt, result } };
+}
+
+function positionOf(phase: Phase): number | null {
+  return "position" in phase ? phase.position : null;
+}
+
+function promptOf(phase: Phase): ServedPrompt | null {
+  return phase.kind === "answering" || phase.kind === "resolved" ? phase.prompt : null;
+}
+
+export function playReducer(state: PlayState, action: PlayAction): PlayState {
+  const { phase } = state;
+  switch (action.type) {
+    case "NEXT": {
+      if (phase.kind === "ready") {
+        return { ...state, phase: { kind: "serving", position: phase.position, skipResolved: phase.skipResolved } };
+      }
+      if (phase.kind === "resolved") {
+        if (state.promptCount !== null && phase.position >= state.promptCount) return { ...state, phase: { kind: "finishing" } };
+        return { ...state, phase: { kind: "serving", position: phase.position + 1, skipResolved: false } };
+      }
+      return state;
+    }
+
+    case "SERVED": {
+      if (phase.kind !== "serving") return state;
+      const p = action.prompt;
+      const next = { ...state, promptCount: p.prompt_count };
+      if (p.outcome === "pending") {
+        const totalSeconds = Math.max(1, Math.round((Date.parse(p.deadline) - Date.parse(p.served_at)) / 1000)) || 25;
+        return {
+          ...next,
+          phase: {
+            kind: "answering",
+            position: p.position,
+            prompt: p,
+            deadlineMs: action.now + Math.max(0, p.seconds_remaining) * 1000,
+            totalSeconds,
+            feedback: { kind: "none" },
+            submitting: false,
+            pendingSubmit: null,
+            passing: false,
+          },
+        };
+      }
+      // Already closed on the server.
+      if (phase.skipResolved) {
+        const tiers = next.tiers.slice();
+        if (!(p.position in next.known)) tiers[p.position - 1] = null;
+        const s = { ...next, tiers };
+        if (p.position >= p.prompt_count) return { ...s, phase: { kind: "finishing" } };
+        return { ...s, phase: { kind: "serving", position: p.position + 1, skipResolved: true } };
+      }
+      const rec = next.known[p.position];
+      const result: PromptOutcome = rec
+        ? { ...missFor(p.outcome), tier: rec.tier, points: rec.points }
+        : { ...missFor(p.outcome), unknownScore: p.outcome === "answered" };
+      return resolve(next, p.position, p, result);
+    }
+
+    case "SUBMIT": {
+      if (phase.kind !== "answering" || phase.submitting || phase.passing) return state;
+      const text = action.text.trim();
+      if (!text) return state;
+      return { ...state, phase: { ...phase, submitting: true, pendingSubmit: { text }, feedback: { kind: "none" } } };
+    }
+
+    case "CONFIRM": {
+      if (phase.kind !== "answering" || phase.feedback.kind !== "suggestion" || phase.passing) return state;
+      const { text, answerId } = phase.feedback;
+      return { ...state, phase: { ...phase, submitting: true, pendingSubmit: { text, confirmAnswerId: answerId } } };
+    }
+
+    case "DECLINE": {
+      if (phase.kind !== "answering") return state;
+      return { ...state, phase: { ...phase, feedback: { kind: "none" } } };
+    }
+
+    case "ANSWER_RESULT": {
+      if (phase.kind !== "answering") return state;
+      const r = action.result;
+      const base = { ...phase, submitting: false, pendingSubmit: null };
+      switch (r.status) {
+        case "accepted":
+          return resolve(state, phase.position, phase.prompt, {
+            outcome: "answered",
+            tier: r.tier ?? null,
+            tierLabel: r.tier_label ?? null,
+            points: r.points ?? 0,
+            provisional: !!r.provisional,
+            answer: r.answer ?? action.text,
+          });
+        case "suggestion":
+          return {
+            ...state,
+            phase: {
+              ...base,
+              feedback: { kind: "suggestion", text: action.text, suggestion: r.suggestion ?? "", answerId: r.suggestion_answer_id ?? 0 },
+            },
+          };
+        case "rejected": {
+          const nonce = phase.feedback.kind === "rejected" ? phase.feedback.nonce + 1 : 1;
+          return { ...state, phase: { ...base, feedback: { kind: "rejected", nonce } } };
+        }
+        case "timed_out":
+          return resolve(state, phase.position, phase.prompt, missFor("timed_out"));
+      }
+      return state;
+    }
+
+    case "PASS":
+    case "EXPIRED": {
+      if (phase.kind !== "answering" || phase.passing) return state;
+      return { ...state, phase: { ...phase, passing: true, feedback: { kind: "none" } } };
+    }
+
+    case "PASS_RESULT": {
+      if (phase.kind !== "answering") return state;
+      return resolve(state, phase.position, phase.prompt, missFor(action.outcome));
+    }
+
+    case "FINISHED":
+      return { ...state, phase: { kind: "toResults" } };
+
+    case "ERROR": {
+      const err = action.error;
+      if (isApiError(err, "play_finished")) return { ...state, phase: { kind: "toResults" } };
+      const pos = positionOf(phase);
+      if (isApiError(err, "already_resolved") && pos !== null) {
+        const outcome = (err.extra.outcome as Outcome) || "passed";
+        const rec = state.known[pos];
+        const result = rec
+          ? { ...missFor(outcome), tier: rec.tier, points: rec.points }
+          : { ...missFor(outcome), unknownScore: outcome === "answered" };
+        return resolve(state, pos, promptOf(phase), result);
+      }
+      if (isApiError(err) && RESYNC_CODES.has(err.code)) {
+        return {
+          ...state,
+          phase: { kind: "ready", position: 1, skipResolved: true, notice: "The house lost its place. We'll pick up where you left off." },
+        };
+      }
+      const message = err instanceof Error ? err.message : "Something went wrong";
+      return { ...state, phase: { kind: "error", message, prev: phase.kind === "error" ? phase.prev : phase } };
+    }
+
+    case "RETRY": {
+      if (phase.kind !== "error") return state;
+      return { ...state, phase: phase.prev, attempt: state.attempt + 1 };
+    }
+  }
+  return state;
+}
