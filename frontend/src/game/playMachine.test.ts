@@ -177,6 +177,42 @@ describe("playMachine", () => {
     expect(r.phase.kind).toBe("answering");
   });
 
+  it("PASS is ignored while an answer is in flight", () => {
+    let s = answering(1);
+    s = playReducer(s, { type: "SUBMIT", text: "x" });
+    s = playReducer(s, { type: "PASS" });
+    expect(s.phase).toMatchObject({ kind: "answering", passing: false, submitting: true });
+  });
+
+  it("expiry during an in-flight answer waits for it, then passes only if still open", () => {
+    let s = answering(1);
+    s = playReducer(s, { type: "SUBMIT", text: "x" });
+    s = playReducer(s, { type: "EXPIRED" });
+    expect(s.phase).toMatchObject({ kind: "answering", passing: false });
+    const accepted = playReducer(s, {
+      type: "ANSWER_RESULT", text: "x",
+      result: { status: "accepted", seconds_remaining: 0, answer: "X", tier: "fair_point", tier_label: "Fair Point", points: 15, provisional: false },
+    });
+    expect(accepted.phase).toMatchObject({ kind: "resolved", result: { points: 15 } });
+    const rejected = playReducer(s, { type: "ANSWER_RESULT", text: "x", result: { status: "rejected", seconds_remaining: 0 } });
+    expect(rejected.phase).toMatchObject({ kind: "answering", passing: true, expired: true });
+  });
+
+  it("not_found on a later serve goes to finishing (the round is shorter than recorded)", () => {
+    let s = initPlay({ promptCount: null, decision: { action: "ready", position: 4, skipResolved: false } });
+    s = playReducer(s, { type: "NEXT" });
+    s = playReducer(s, { type: "ERROR", error: new ApiError(404, "not_found", "Prompt position not found") });
+    expect(s.phase).toEqual({ kind: "finishing" });
+  });
+
+  it.each([
+    [404, "not_found"],
+    [422, "http_422"],
+  ])("%s %s elsewhere is a dead end with an exit, not an endless retry", (status, code) => {
+    const s = playReducer({ ...answering(1), phase: { kind: "finishing" } }, { type: "ERROR", error: new ApiError(status, code, "x") });
+    expect(s.phase).toEqual({ kind: "gone" });
+  });
+
   it("FINISHED moves to done", () => {
     const s = playReducer({ ...answering(1), phase: { kind: "finishing" } }, { type: "FINISHED" });
     expect(s.phase).toEqual({ kind: "toResults" });

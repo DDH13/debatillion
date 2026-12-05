@@ -42,10 +42,14 @@ export type Phase =
       passing: boolean;
       /** The pass was triggered by the local clock running out. */
       expired?: boolean;
+      /** The clock ran out while an answer was in flight: pass only if that answer doesn't settle it. */
+      expireAfterSubmit?: boolean;
     }
   | { kind: "resolved"; position: number; prompt: ServedPrompt | null; result: PromptOutcome }
   | { kind: "finishing" }
   | { kind: "toResults" }
+  /** The play doesn't exist for this player (another identity, a bad link). */
+  | { kind: "gone" }
   | { kind: "error"; message: string; prev: Phase };
 
 export interface PlayState {
@@ -183,7 +187,11 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
     case "ANSWER_RESULT": {
       if (phase.kind !== "answering") return state;
       const r = action.result;
-      const base = { ...phase, submitting: false, pendingSubmit: null };
+      const base = { ...phase, submitting: false, pendingSubmit: null, expireAfterSubmit: false };
+      // The clock ran out while this answer was in flight and it didn't settle the prompt: pass now.
+      if (phase.expireAfterSubmit && (r.status === "rejected" || r.status === "suggestion")) {
+        return { ...state, phase: { ...base, passing: true, expired: true, feedback: { kind: "none" } } };
+      }
       switch (r.status) {
         case "accepted":
           return resolve(state, phase.position, phase.prompt, {
@@ -215,6 +223,10 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
     case "PASS":
     case "EXPIRED": {
       if (phase.kind !== "answering" || phase.passing) return state;
+      if (phase.submitting) {
+        // Never race a pass against an answer: the pass could win the 409 and hide the answer's score.
+        return action.type === "EXPIRED" ? { ...state, phase: { ...phase, expireAfterSubmit: true } } : state;
+      }
       return { ...state, phase: { ...phase, passing: true, expired: action.type === "EXPIRED", feedback: { kind: "none" } } };
     }
 
@@ -240,6 +252,11 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
           : { ...missFor(outcome), unknownScore: outcome === "answered" };
         return resolve(state, pos, promptOf(phase), result);
       }
+      if (isApiError(err, "not_found") && phase.kind === "serving" && phase.position > 1) {
+        // Past the end of the round (its length wasn't recorded): finishing will tell the truth.
+        return { ...state, phase: { kind: "finishing" } };
+      }
+      if (isApiError(err, "not_found") || isApiError(err, "http_422")) return { ...state, phase: { kind: "gone" } };
       if (isApiError(err) && RESYNC_CODES.has(err.code)) {
         return {
           ...state,

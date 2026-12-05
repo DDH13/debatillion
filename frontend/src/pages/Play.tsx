@@ -113,6 +113,10 @@ function PlayRound({ playId }: { playId: string }) {
   }, [finishing, attempt, playId]);
 
   useEffect(() => {
+    if (phase.kind === "gone") forgetActivePlay(playId);
+  }, [phase.kind, playId]);
+
+  useEffect(() => {
     if (phase.kind !== "toResults") return;
     forgetActivePlay(playId);
     navigate(`/results/${playId}`, { replace: true, state: finalResults.current ? { results: finalResults.current } : undefined });
@@ -175,6 +179,20 @@ function PlayRound({ playId }: { playId: string }) {
         {bar}
         <ErrorPanel message={phase.message} onRetry={() => dispatch({ type: "RETRY" })} />
         {meter}
+      </main>
+    );
+  }
+
+  if (phase.kind === "gone") {
+    return (
+      <main className="page">
+        <div className="panel panel--error" role="alert" style={{ textAlign: "center" }}>
+          <p className="panel__title">OUT OF ORDER</p>
+          <p>This round isn't on this device's record. It may belong to another device or browser.</p>
+          <PixelButton variant="chip" to="/">
+            HOME
+          </PixelButton>
+        </div>
       </main>
     );
   }
@@ -302,7 +320,7 @@ function PlayRound({ playId }: { playId: string }) {
       )}
 
       <div className="row">
-        <PixelButton variant="ghost" disabled={locked} onClick={() => dispatch({ type: "PASS" })}>
+        <PixelButton variant="ghost" disabled={locked || submitting} onClick={() => dispatch({ type: "PASS" })}>
           PASS
         </PixelButton>
       </div>

@@ -25,7 +25,8 @@ export function useStartPlay() {
       const s = await fn();
       saveMeta(s.play_id, { promptCount: s.round.prompt_count, title });
       if (opts.remember) rememberActivePlay({ playId: s.play_id, title });
-      navigate(`/play/${s.play_id}`);
+      // Replace, so Back from the play doesn't land on a start page (e.g. /unlimited) and start another.
+      navigate(`/play/${s.play_id}`, { replace: true });
     } catch (e) {
       if (isApiError(e, "already_played")) {
         let id = e.extra.play_id as string | undefined;

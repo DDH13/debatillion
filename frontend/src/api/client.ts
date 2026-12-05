@@ -1,6 +1,10 @@
 import type { PlayerCreated } from "./types";
 
 export const TOKEN_KEY = "debatillion.token";
+/** The last token replaced after a 401, kept so a mistaken reset can be recovered by hand. */
+export const TOKEN_BACKUP_KEY = "debatillion.token.previous";
+/** The only 401 bodies the backend sends. Anything else (a proxy, a CDN) must not reset the player. */
+const BACKEND_401 = new Set(["Unknown token", "Missing bearer token"]);
 export const API_BASE = "/v1";
 
 export class ApiError extends Error {
@@ -56,6 +60,8 @@ async function createPlayer(): Promise<string> {
       });
       if (!res.ok) throw await parseError(res);
       const data = (await res.json()) as PlayerCreated;
+      const old = readToken();
+      if (old) localStorage.setItem(TOKEN_BACKUP_KEY, old);
       localStorage.setItem(TOKEN_KEY, data.token);
       return data.token;
     })().finally(() => {
@@ -76,12 +82,20 @@ async function send(method: string, path: string, token: string, body?: unknown)
 }
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let token = readToken() ?? (await createPlayer());
+  const token = readToken() ?? (await createPlayer());
   let res = await send(method, path, token, body);
   if (res.status === 401) {
-    // The token is unknown (DB reset, cleared server): start over as a new player, once.
-    token = await createPlayer();
-    res = await send(method, path, token, body);
+    const err = await parseError(res);
+    const current = readToken();
+    if (current && current !== token) {
+      // Another request already replaced the token while this one was in flight: use it.
+      res = await send(method, path, current, body);
+    } else if (BACKEND_401.has(err.detail)) {
+      // The backend doesn't know this token (DB reset): start over as a new player, once.
+      res = await send(method, path, await createPlayer(), body);
+    } else {
+      throw err;
+    }
   }
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;
