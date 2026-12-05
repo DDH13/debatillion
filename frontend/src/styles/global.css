@@ -884,3 +884,31 @@ input {
     right: max(18px, calc(50% - var(--col) / 2 - 70px));
   }
 }
+
+@media (max-width: 600px) {
+  /* Portrait: keep the chamber to the lower half so the benches stay in frame. */
+  .scene svg {
+    position: absolute;
+    top: 17%;
+    left: 0;
+    height: 50%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+  }
+  .scene::after {
+    background: linear-gradient(180deg, rgba(11, 16, 32, 0.6) 0%, rgba(5, 7, 15, 0) 30%, rgba(5, 7, 15, 0) 55%, rgba(5, 7, 15, 0.85) 85%);
+  }
+}
+
+@media (max-width: 440px) {
+  .pbtn--primary {
+    min-height: 56px;
+    padding: 8px 16px;
+    font-size: 1.35rem;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .play {
+    padding-right: 58px;
+  }
+}

@@ -51,7 +51,7 @@ function write(k: string, value: unknown) {
 export function loadProgress(playId: string): PlayProgress | null {
   const p = read<PlayProgress>(key(playId));
   if (!p || typeof p.served !== "number" || typeof p.resolved !== "number") return null;
-  return { results: {}, ...p };
+  return { ...p, results: p.results ?? {} };
 }
 
 function update(playId: string, fn: (p: PlayProgress) => void) {

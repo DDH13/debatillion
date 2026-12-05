@@ -40,6 +40,8 @@ export type Phase =
       submitting: boolean;
       pendingSubmit: { text: string; confirmAnswerId?: number } | null;
       passing: boolean;
+      /** The pass was triggered by the local clock running out. */
+      expired?: boolean;
     }
   | { kind: "resolved"; position: number; prompt: ServedPrompt | null; result: PromptOutcome }
   | { kind: "finishing" }
@@ -213,12 +215,14 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
     case "PASS":
     case "EXPIRED": {
       if (phase.kind !== "answering" || phase.passing) return state;
-      return { ...state, phase: { ...phase, passing: true, feedback: { kind: "none" } } };
+      return { ...state, phase: { ...phase, passing: true, expired: action.type === "EXPIRED", feedback: { kind: "none" } } };
     }
 
     case "PASS_RESULT": {
       if (phase.kind !== "answering") return state;
-      return resolve(state, phase.position, phase.prompt, missFor(action.outcome));
+      // Inside the server's grace period an auto-pass is recorded as "passed"; to the player it ran out of time.
+      const outcome = phase.expired && action.outcome === "passed" ? "timed_out" : action.outcome;
+      return resolve(state, phase.position, phase.prompt, missFor(outcome));
     }
 
     case "FINISHED":

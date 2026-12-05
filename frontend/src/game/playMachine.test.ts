@@ -100,6 +100,20 @@ describe("playMachine", () => {
     expect(s.tiers[2]).toBeNull();
   });
 
+  it("a local timeout shows as timed out even when the server's grace records a pass", () => {
+    let s = answering(1);
+    s = playReducer(s, { type: "EXPIRED" });
+    s = playReducer(s, { type: "PASS_RESULT", outcome: "passed" });
+    expect(s.phase).toMatchObject({ kind: "resolved", result: { outcome: "timed_out" } });
+  });
+
+  it("a manual pass stays a pass", () => {
+    let s = answering(1);
+    s = playReducer(s, { type: "PASS" });
+    s = playReducer(s, { type: "PASS_RESULT", outcome: "passed" });
+    expect(s.phase).toMatchObject({ kind: "resolved", result: { outcome: "passed" } });
+  });
+
   it("answer status timed_out is a miss", () => {
     let s = answering(1);
     s = playReducer(s, { type: "ANSWER_RESULT", text: "x", result: { status: "timed_out", seconds_remaining: 0 } });

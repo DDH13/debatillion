@@ -2,6 +2,7 @@ const SEGMENTS = 25;
 
 export function FuseBar({ fraction, secondsLeft, urgent }: { fraction: number; secondsLeft: number; urgent: boolean }) {
   const lit = Math.ceil(fraction * SEGMENTS);
+  const hot = urgent || fraction < 0.4;
   return (
     <div className={urgent ? "fuse fuse--urgent" : "fuse"}>
       <div
@@ -14,8 +15,7 @@ export function FuseBar({ fraction, secondsLeft, urgent }: { fraction: number; s
       >
         {Array.from({ length: SEGMENTS }, (_, i) => {
           const on = i < lit;
-          // Drains cyan → magenta as the fuse burns down.
-          const hot = i / SEGMENTS > fraction - 0.2 || urgent;
+          // Cyan while there's time, magenta once the fuse is short.
           return <span key={i} className={`fuse__seg${on ? (hot ? " is-hot" : " is-on") : ""}`} />;
         })}
         {lit > 0 && <span className="fuse__spark" style={{ left: `calc(${(lit / SEGMENTS) * 100}% - 6px)` }} />}
