@@ -26,7 +26,7 @@ export function Logbook() {
     <main className="page">
       <header className="page__head">
         <h2>LOGBOOK</h2>
-        <p className="muted">Daily rounds only. Archive, packs and unlimited don't count.</p>
+        <p className="muted">Streaks come from daily rounds played on the day. Totals include every round you finish.</p>
       </header>
       {error && <ErrorPanel message={error} onRetry={() => setAttempt((a) => a + 1)} />}
       {!data && !error && <Loading text="OPENING THE LOGBOOK…" />}

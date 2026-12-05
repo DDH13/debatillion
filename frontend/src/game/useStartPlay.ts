@@ -34,7 +34,7 @@ export function useStartPlay() {
         if (id) return navigate(`/results/${id}`);
         setError("You have already played this round.");
       } else if (isApiError(e, "no_prompts")) {
-        setError("This one is exhausted: you've heard every prompt it has.");
+        setError("Nothing in this one is free to play right now. Its prompts may be saved for upcoming daily rounds. Try another.");
       } else if (isApiError(e, "no_round")) {
         setError("The house is in recess today. No round is scheduled.");
       } else {
