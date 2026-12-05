@@ -1,0 +1,79 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ApiError, request, TOKEN_KEY } from "./client";
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+describe("api client", () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("creates a player when there is no token and sends it as a bearer", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(201, { player_id: "p1", token: "tok-1" }))
+      .mockResolvedValueOnce(json(200, { ok: true }));
+    const out = await request<{ ok: boolean }>("GET", "/me/logbook");
+    expect(out).toEqual({ ok: true });
+    expect(fetchMock.mock.calls[0][0]).toBe("/v1/players");
+    expect(localStorage.getItem(TOKEN_KEY)).toBe("tok-1");
+    const headers = fetchMock.mock.calls[1][1].headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer tok-1");
+  });
+
+  it("recreates the player on 401 and retries once", async () => {
+    localStorage.setItem(TOKEN_KEY, "stale");
+    fetchMock
+      .mockResolvedValueOnce(json(401, { detail: "Unknown token" }))
+      .mockResolvedValueOnce(json(201, { player_id: "p2", token: "fresh" }))
+      .mockResolvedValueOnce(json(200, { ok: 1 }));
+    await expect(request("GET", "/rounds/today")).resolves.toEqual({ ok: 1 });
+    expect(localStorage.getItem(TOKEN_KEY)).toBe("fresh");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not loop forever on repeated 401", async () => {
+    localStorage.setItem(TOKEN_KEY, "stale");
+    fetchMock
+      .mockResolvedValueOnce(json(401, { detail: "Unknown token" }))
+      .mockResolvedValueOnce(json(201, { player_id: "p2", token: "fresh" }))
+      .mockResolvedValueOnce(json(401, { detail: "Unknown token" }));
+    await expect(request("GET", "/rounds/today")).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("parses game errors with code, detail and extra fields", async () => {
+    localStorage.setItem(TOKEN_KEY, "t");
+    fetchMock.mockResolvedValueOnce(
+      json(409, { error: "already_played", detail: "You have already played this round", play_id: "abc" }),
+    );
+    const err = await request("POST", "/rounds/1/plays").catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(409);
+    expect(err.code).toBe("already_played");
+    expect(err.detail).toBe("You have already played this round");
+    expect(err.extra).toEqual({ play_id: "abc" });
+  });
+
+  it("parses plain HTTP errors and non-JSON bodies", async () => {
+    localStorage.setItem(TOKEN_KEY, "t");
+    fetchMock.mockResolvedValueOnce(json(422, { detail: [{ msg: "bad" }] }));
+    const err = await request("POST", "/x", {}).catch((e) => e);
+    expect(err.code).toBe("http_422");
+    fetchMock.mockResolvedValueOnce(new Response("oops", { status: 502 }));
+    const err2 = await request("GET", "/x").catch((e) => e);
+    expect(err2).toMatchObject({ status: 502, code: "http_502" });
+  });
+
+  it("sends JSON bodies", async () => {
+    localStorage.setItem(TOKEN_KEY, "t");
+    fetchMock.mockResolvedValueOnce(json(200, { status: "rejected", seconds_remaining: 3 }));
+    await request("POST", "/plays/a/prompts/1/answer", { text: "x" });
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.body).toBe(JSON.stringify({ text: "x" }));
+    expect(init.headers["Content-Type"]).toBe("application/json");
+  });
+});
