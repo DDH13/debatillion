@@ -1,0 +1,192 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, act, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import type { AnswerOut, ServedPrompt } from "../api/types";
+import { saveMeta, markServing, markResolved, loadProgress } from "../game/progress";
+
+vi.mock("../api/endpoints", () => ({
+  api: {
+    serve: vi.fn(),
+    answer: vi.fn(),
+    pass: vi.fn(),
+    finish: vi.fn(),
+  },
+}));
+
+import { api } from "../api/endpoints";
+import { Play } from "./Play";
+
+const mocked = api as unknown as {
+  serve: ReturnType<typeof vi.fn>;
+  answer: ReturnType<typeof vi.fn>;
+  pass: ReturnType<typeof vi.fn>;
+  finish: ReturnType<typeof vi.fn>;
+};
+
+function served(position: number, over: Partial<ServedPrompt> = {}): ServedPrompt {
+  const now = Date.now();
+  return {
+    position,
+    prompt_count: 7,
+    text: `Prompt number ${position}`,
+    rules_note: position === 1 ? "formats still in use" : null,
+    served_at: new Date(now).toISOString(),
+    deadline: new Date(now + 25_000).toISOString(),
+    seconds_remaining: 25,
+    outcome: "pending",
+    ...over,
+  };
+}
+
+function ResultsStub() {
+  const loc = useLocation();
+  const total = (loc.state as { results?: { total_points: number } } | null)?.results?.total_points;
+  return <p>RESULTS PAGE {total}</p>;
+}
+
+function renderPlay(playId = "play-1") {
+  return render(
+    <MemoryRouter initialEntries={[`/play/${playId}`]}>
+      <Routes>
+        <Route path="/play/:playId" element={<Play />} />
+        <Route path="/results/:playId" element={<ResultsStub />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const accepted = (points: number, tier: string, answer: string): AnswerOut => ({
+  status: "accepted",
+  seconds_remaining: 10,
+  answer,
+  tier,
+  tier_label: tier,
+  points,
+  provisional: false,
+});
+
+describe("Play page", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocked.serve.mockImplementation(async (_id: string, pos: number) => served(pos));
+    mocked.pass.mockResolvedValue({ outcome: "passed" });
+    mocked.finish.mockResolvedValue({ total_points: 245, play_id: "play-1" });
+  });
+
+  it("walks a full 7-prompt round: reject, suggestion, accept, pass, finish", async () => {
+    const user = userEvent.setup();
+    saveMeta("play-1", { promptCount: 7, title: "Round #12" });
+    renderPlay();
+
+    // The ready card never serves before NEXT.
+    expect(screen.getByText("PROMPT 1 OF 7")).toBeInTheDocument();
+    expect(mocked.serve).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /take the floor/i }));
+    expect(await screen.findByText("Prompt number 1")).toBeInTheDocument();
+    expect(screen.getByText("[formats still in use]")).toBeInTheDocument();
+    expect(mocked.serve).toHaveBeenCalledWith("play-1", 1);
+
+    // 1: a rejection keeps the prompt open, then a typo gets a suggestion, then YES.
+    mocked.answer
+      .mockResolvedValueOnce({ status: "rejected", seconds_remaining: 20 })
+      .mockResolvedValueOnce({ status: "suggestion", seconds_remaining: 18, suggestion: "Lincoln-Douglas", suggestion_answer_id: 9 })
+      .mockResolvedValueOnce(accepted(30, "strong_case", "Lincoln-Douglas"));
+    const input = screen.getByLabelText("Your answer");
+    await user.type(input, "nonsense{Enter}");
+    expect(await screen.findByText("Not on the list. Keep going.")).toBeInTheDocument();
+    expect(screen.getByText("Prompt number 1")).toBeInTheDocument();
+    await user.clear(input);
+    await user.type(input, "lincon douglas{Enter}");
+    expect(await screen.findByText("Lincoln-Douglas")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "YES" }));
+    expect(mocked.answer).toHaveBeenLastCalledWith("play-1", 1, "lincon douglas", 9);
+    expect(await screen.findByText("STRONG CASE")).toBeInTheDocument();
+    expect(screen.getByText("+30 VOTES")).toBeInTheDocument();
+    expect(loadProgress("play-1")).toMatchObject({ served: 1, resolved: 1 });
+
+    // 2: a suggestion declined, then PASS.
+    await user.click(screen.getByRole("button", { name: /prompt 2\/7/i }));
+    await screen.findByText("Prompt number 2");
+    mocked.answer.mockResolvedValueOnce({ status: "suggestion", seconds_remaining: 18, suggestion: "Worlds", suggestion_answer_id: 3 });
+    await user.type(screen.getByLabelText("Your answer"), "wrolds{Enter}");
+    await user.click(await screen.findByRole("button", { name: "NO" }));
+    expect(screen.queryByText("Worlds")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "PASS" }));
+    expect(await screen.findByText("YIELDED THE FLOOR")).toBeInTheDocument();
+    expect(mocked.pass).toHaveBeenCalledWith("play-1", 2);
+
+    // 3..7: straight accepts.
+    const tiers = [
+      [85, "deep_cut", "DEEP CUT"],
+      [10, "common_ground", "COMMON GROUND"],
+      [15, "fair_point", "FAIR POINT"],
+      [100, "best_speaker", "BEST SPEAKER"],
+      [5, "common_ground", "COMMON GROUND"],
+    ] as const;
+    for (let pos = 3; pos <= 7; pos++) {
+      await user.click(screen.getByRole("button", { name: new RegExp(`prompt ${pos}/7`, "i") }));
+      await screen.findByText(`Prompt number ${pos}`);
+      const [pts, tier, label] = tiers[pos - 3];
+      mocked.answer.mockResolvedValueOnce(accepted(pts, tier, `answer ${pos}`));
+      await user.type(screen.getByLabelText("Your answer"), `answer ${pos}{Enter}`);
+      expect(await screen.findByText(label)).toBeInTheDocument();
+    }
+    expect(screen.getByText("245")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /call the vote/i }));
+    expect(await screen.findByText("RESULTS PAGE 245")).toBeInTheDocument();
+    expect(mocked.finish).toHaveBeenCalledWith("play-1");
+    expect(mocked.serve).toHaveBeenCalledTimes(7);
+  });
+
+  it("auto-passes when the local clock runs out", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      saveMeta("play-2", { promptCount: 7 });
+      mocked.serve.mockImplementation(async (_id: string, pos: number) => served(pos, { seconds_remaining: 3 }));
+      mocked.pass.mockResolvedValue({ outcome: "timed_out" });
+      renderPlay("play-2");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /take the floor/i }));
+      });
+      expect(screen.getByText("Prompt number 1")).toBeInTheDocument();
+      expect(mocked.pass).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(3_200);
+      });
+      expect(mocked.pass).toHaveBeenCalledWith("play-2", 1);
+      expect(screen.getByText("OUT OF TIME")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("on reload re-serves an open prompt but never serves an unserved one", async () => {
+    saveMeta("play-3", { promptCount: 7 });
+    markServing("play-3", 1);
+    markResolved("play-3", 1, "fair_point", 15);
+    renderPlay("play-3");
+    expect(screen.getByText("PROMPT 2 OF 7")).toBeInTheDocument();
+    expect(screen.getByText("15")).toBeInTheDocument();
+    expect(mocked.serve).not.toHaveBeenCalled();
+  });
+
+  it("on reload with an open prompt, re-serves it to pick up its running clock", async () => {
+    saveMeta("play-4", { promptCount: 7 });
+    markServing("play-4", 3);
+    markResolved("play-4", 2, null, 0);
+    renderPlay("play-4");
+    expect(await screen.findByText("Prompt number 3")).toBeInTheDocument();
+    expect(mocked.serve).toHaveBeenCalledWith("play-4", 3);
+  });
+
+  it("sends a finished play to its results", async () => {
+    const { ApiError } = await import("../api/client");
+    saveMeta("play-5", { promptCount: 7 });
+    markServing("play-5", 2);
+    mocked.serve.mockRejectedValue(new ApiError(409, "play_finished", "done"));
+    renderPlay("play-5");
+    expect(await screen.findByText(/RESULTS PAGE/)).toBeInTheDocument();
+  });
+});

@@ -50,7 +50,7 @@ describe("api client", () => {
     fetchMock.mockResolvedValueOnce(
       json(409, { error: "already_played", detail: "You have already played this round", play_id: "abc" }),
     );
-    const err = await request("POST", "/rounds/1/plays").catch((e) => e);
+    const err = (await request("POST", "/rounds/1/plays").catch((e: unknown) => e)) as ApiError;
     expect(err).toBeInstanceOf(ApiError);
     expect(err.status).toBe(409);
     expect(err.code).toBe("already_played");
@@ -61,10 +61,10 @@ describe("api client", () => {
   it("parses plain HTTP errors and non-JSON bodies", async () => {
     localStorage.setItem(TOKEN_KEY, "t");
     fetchMock.mockResolvedValueOnce(json(422, { detail: [{ msg: "bad" }] }));
-    const err = await request("POST", "/x", {}).catch((e) => e);
+    const err = (await request("POST", "/x", {}).catch((e: unknown) => e)) as ApiError;
     expect(err.code).toBe("http_422");
     fetchMock.mockResolvedValueOnce(new Response("oops", { status: 502 }));
-    const err2 = await request("GET", "/x").catch((e) => e);
+    const err2 = (await request("GET", "/x").catch((e: unknown) => e)) as ApiError;
     expect(err2).toMatchObject({ status: 502, code: "http_502" });
   });
 

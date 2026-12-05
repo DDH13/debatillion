@@ -1,0 +1,26 @@
+:root {
+  --bg-top: #0b1020;
+  --bg-bottom: #05070f;
+  --panel: #0e1530;
+  --panel-edge: #1d2a52;
+  --cyan: #4de3ff;
+  --cyan-dim: #1f6f84;
+  --magenta: #ff4f8b;
+  --text: #e6e9f2;
+  --muted: #7d8db0;
+  --gold: #ffd166;
+
+  --tier-common_ground: #c9d1e0;
+  --tier-fair_point: #4fd17a;
+  --tier-strong_case: #4d8dff;
+  --tier-rare_rebuttal: #ffd166;
+  --tier-deep_cut: #ff5252;
+  --tier-best_speaker: #b07bff;
+  --tier-miss: #3d4f6e;
+
+  --font: "VT323", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --col: 560px;
+  --px: 4px; /* one "pixel" of chrome */
+  --glow-cyan: 0 0 6px rgba(77, 227, 255, 0.55), 0 0 18px rgba(77, 227, 255, 0.25);
+  --glow-magenta: 0 0 6px rgba(255, 79, 139, 0.6), 0 0 18px rgba(255, 79, 139, 0.25);
+}
