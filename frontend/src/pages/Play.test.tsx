@@ -66,9 +66,19 @@ const accepted = (points: number, tier: string, answer: string): AnswerOut => ({
   provisional: false,
 });
 
+function stubReducedMotion(reduce: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((q: string) => ({ matches: reduce && q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {} })),
+  );
+}
+
 describe("Play page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
+    // Most walks skip the climb to the podium; the climb has its own tests below.
+    stubReducedMotion(true);
     mocked.serve.mockImplementation(async (_id: string, pos: number) => served(pos));
     mocked.pass.mockResolvedValue({ outcome: "passed" });
     mocked.finish.mockResolvedValue({ total_points: 245, play_id: "play-1" });
@@ -179,6 +189,58 @@ describe("Play page", () => {
     renderPlay("play-4");
     expect(await screen.findByText("Prompt number 3")).toBeInTheDocument();
     expect(mocked.serve).toHaveBeenCalledWith("play-4", 3);
+  });
+
+  it("climbs to the podium after an accept, ticking the votes, before the stamp and NEXT", async () => {
+    stubReducedMotion(false);
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      saveMeta("play-6", { promptCount: 7 });
+      mocked.answer.mockResolvedValueOnce(accepted(30, "strong_case", "Lincoln-Douglas"));
+      const { container } = renderPlay("play-6");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /take the floor/i }));
+      });
+      const votes = () => Number(container.querySelector(".play__bar strong")!.textContent);
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "lincon douglas" } });
+        fireEvent.submit(screen.getByLabelText("Your answer").closest("form")!);
+      });
+      expect(container.querySelector(".climb")).not.toBeNull();
+      expect(container.querySelector(".climber")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: /prompt 2\/7/i })).not.toBeInTheDocument();
+      expect(screen.queryByText("+30 VOTES")).not.toBeInTheDocument();
+      expect(votes()).toBe(0);
+      await act(async () => {
+        vi.advanceTimersByTime(1_500);
+      });
+      expect(votes()).toBeGreaterThan(0);
+      expect(votes()).toBeLessThan(30);
+      expect(screen.queryByRole("button", { name: /prompt 2\/7/i })).not.toBeInTheDocument();
+      await act(async () => {
+        vi.advanceTimersByTime(1_700);
+      });
+      expect(container.querySelector(".climb")).toBeNull();
+      expect(screen.getByText("STRONG CASE")).toBeInTheDocument();
+      expect(screen.getByText("+30 VOTES")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /prompt 2\/7/i })).toBeInTheDocument();
+      expect(votes()).toBe(30);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a pass shows its stamp and NEXT at once, with no climb", async () => {
+    stubReducedMotion(false);
+    const user = userEvent.setup();
+    saveMeta("play-7", { promptCount: 7 });
+    const { container } = renderPlay("play-7");
+    await user.click(screen.getByRole("button", { name: /take the floor/i }));
+    await screen.findByText("Prompt number 1");
+    await user.click(screen.getByRole("button", { name: "PASS" }));
+    expect(await screen.findByText("YIELDED THE FLOOR")).toBeInTheDocument();
+    expect(container.querySelector(".climb")).toBeNull();
+    expect(screen.getByRole("button", { name: /prompt 2\/7/i })).toBeInTheDocument();
   });
 
   it("sends a finished play to its results", async () => {

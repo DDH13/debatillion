@@ -6,10 +6,12 @@ import { ErrorPanel } from "../components/ErrorPanel";
 import { FuseBar } from "../components/FuseBar";
 import { Loading } from "../components/Loading";
 import { PixelButton } from "../components/PixelButton";
+import { PodiumClimb } from "../components/PodiumClimb";
 import { PodiumMeter } from "../components/PodiumMeter";
 import { TierStamp } from "../components/TierStamp";
 import { initPlay, playReducer } from "../game/playMachine";
 import { forgetActivePlay, loadProgress, markResolved, markServing, progressTotal, resumeDecision } from "../game/progress";
+import { tickedPoints, tierIndex } from "../game/reveal";
 import { maxPoints } from "../game/tiers";
 import { useCountdown } from "../game/useCountdown";
 
@@ -35,6 +37,8 @@ function PlayRound({ playId }: { playId: string }) {
   const finalResults = useRef<PlayResults | null>(null);
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  // The climb to the podium for the prompt just accepted: which step he has reached, and whether he has landed.
+  const [climb, setClimb] = useState<{ position: number; step: number; landed: boolean } | null>(null);
 
   // --- side effects, one per phase -------------------------------------------------------
 
@@ -158,6 +162,17 @@ function PlayRound({ playId }: { playId: string }) {
 
   // --- render ------------------------------------------------------------------------------
 
+  const climbing =
+    phase.kind === "resolved" &&
+    phase.reveal &&
+    tierIndex(phase.result.tier) >= 0 &&
+    !(climb?.position === phase.position && climb.landed);
+  let shownTotal = state.total;
+  if (climbing) {
+    const step = climb?.position === phase.position ? climb.step : 0;
+    shownTotal = state.total - phase.result.points + tickedPoints(step, phase.result.points, tierIndex(phase.result.tier));
+  }
+
   const n = state.promptCount;
   const max = maxPoints(n ?? 7);
   const position = "position" in phase ? phase.position : n;
@@ -167,11 +182,11 @@ function PlayRound({ playId }: { playId: string }) {
         PROMPT {position ?? "?"}/{n ?? "?"}
       </span>
       <span>
-        <strong>{state.total}</strong> VOTES
+        <strong>{shownTotal}</strong> VOTES
       </span>
     </div>
   );
-  const meter = <PodiumMeter total={state.total} max={max} />;
+  const meter = <PodiumMeter total={shownTotal} max={max} />;
 
   if (phase.kind === "error") {
     return (
@@ -245,12 +260,26 @@ function PlayRound({ playId }: { playId: string }) {
       <main className="page play">
         {bar}
         {phase.prompt && <p className="prompt muted">{phase.prompt.text}</p>}
-        <TierStamp result={phase.result} />
-        <div className="row">
-          <PixelButton autoFocus onClick={() => dispatch({ type: "NEXT" })}>
-            {last ? "▶ CALL THE VOTE" : `▶ PROMPT ${phase.position + 1}${n ? `/${n}` : ""}`}
-          </PixelButton>
-        </div>
+        {climbing && phase.result.tier ? (
+          <PodiumClimb
+            key={phase.position}
+            answer={phase.result.answer ?? ""}
+            tier={phase.result.tier}
+            onProgress={(step) =>
+              setClimb((c) => (c?.position === phase.position && c.landed ? c : { position: phase.position, step, landed: false }))
+            }
+            onDone={() => setClimb({ position: phase.position, step: 0, landed: true })}
+          />
+        ) : (
+          <>
+            <TierStamp result={phase.result} />
+            <div className="row">
+              <PixelButton autoFocus onClick={() => dispatch({ type: "NEXT" })}>
+                {last ? "▶ CALL THE VOTE" : `▶ PROMPT ${phase.position + 1}${n ? `/${n}` : ""}`}
+              </PixelButton>
+            </div>
+          </>
+        )}
         {meter}
       </main>
     );

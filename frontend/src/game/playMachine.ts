@@ -45,7 +45,14 @@ export type Phase =
       /** The clock ran out while an answer was in flight: pass only if that answer doesn't settle it. */
       expireAfterSubmit?: boolean;
     }
-  | { kind: "resolved"; position: number; prompt: ServedPrompt | null; result: PromptOutcome }
+  | {
+      kind: "resolved";
+      position: number;
+      prompt: ServedPrompt | null;
+      result: PromptOutcome;
+      /** Play the climb to the podium: only for an answer accepted and counted just now. */
+      reveal: boolean;
+    }
   | { kind: "finishing" }
   | { kind: "toResults" }
   /** The play doesn't exist for this player (another identity, a bad link). */
@@ -98,14 +105,14 @@ function missFor(outcome: Outcome): PromptOutcome {
   return { outcome, tier: null, tierLabel: null, points: 0, provisional: false, answer: null };
 }
 
-function resolve(state: PlayState, position: number, prompt: ServedPrompt | null, result: PromptOutcome): PlayState {
+function resolve(state: PlayState, position: number, prompt: ServedPrompt | null, result: PromptOutcome, reveal = false): PlayState {
   const tiers = state.tiers.slice();
   tiers[position - 1] = result.tier;
   const already = state.known[position];
   // Points already counted on this device (a resume) are not counted twice.
   const total = already ? state.total : state.total + result.points;
   const known = { ...state.known, [position]: { tier: result.tier, points: result.points } };
-  return { ...state, tiers, total, known, phase: { kind: "resolved", position, prompt, result } };
+  return { ...state, tiers, total, known, phase: { kind: "resolved", position, prompt, result, reveal: reveal && !already } };
 }
 
 function positionOf(phase: Phase): number | null {
@@ -201,7 +208,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
             points: r.points ?? 0,
             provisional: !!r.provisional,
             answer: r.answer ?? action.text,
-          });
+          }, true);
         case "suggestion":
           return {
             ...state,

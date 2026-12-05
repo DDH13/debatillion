@@ -721,6 +721,131 @@ input {
   background: var(--panel-edge);
 }
 
+/* ---- the climb to the podium ---------------------------------------------------- */
+
+.climb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 160 / 96;
+  border: 2px solid var(--panel-edge);
+  background: #0a0f22;
+  overflow: hidden;
+  user-select: none;
+}
+.climb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.climb__strip {
+  opacity: 0.18;
+}
+.climb__step.is-lit .climb__strip {
+  opacity: 1;
+  filter: drop-shadow(0 0 1px currentColor);
+}
+.climb__label,
+.climb__floor,
+.climb__caption,
+.climb__placard {
+  position: absolute;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.climb__label {
+  transform: translateY(-50%);
+  font-size: clamp(0.8rem, 2.6vw, 1.05rem);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  opacity: 0.55;
+}
+.climb__label.is-lit {
+  color: var(--tier);
+  opacity: 1;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--tier) 60%, transparent);
+  animation: label-pop 200ms steps(2);
+}
+@keyframes label-pop {
+  0% { transform: translateY(-50%) translateX(4px); }
+  100% { transform: translateY(-50%) translateX(0); }
+}
+.climb__floor {
+  left: 1.5%;
+  transform: translateY(-50%);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.climb__caption {
+  top: 6%;
+  left: 3%;
+  font-size: clamp(0.85rem, 2.8vw, 1.1rem);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  animation: caption-in 240ms steps(3);
+}
+.climb__caption::before {
+  content: "— ";
+}
+@keyframes caption-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.climb__placard {
+  max-width: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -100%);
+  padding: 2px 6px;
+  font-size: clamp(0.85rem, 2.8vw, 1.15rem);
+  color: #1b1410;
+  background: #f3ead2;
+  border: 2px solid #7a5532;
+  box-shadow: 0 2px 0 #3a2a1c;
+}
+.climb__placard.is-hop {
+  transform: translate(-50%, calc(-100% - 2px));
+}
+.climb__placard.is-raised {
+  animation: placard-raise 600ms steps(2) infinite;
+}
+@keyframes placard-raise {
+  0%, 100% { transform: translate(-50%, -100%); }
+  50% { transform: translate(-50%, calc(-100% - 4px)); }
+}
+.climb.is-best .climb__placard {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.6), 0 2px 0 #3a2a1c;
+}
+.climb__spark {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fff3c4 0 2px, rgba(255, 209, 102, 0.7) 3px, transparent 6px);
+  animation: spark 0.25s steps(2) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .climb__placard.is-raised,
+  .climb__spark,
+  .climb__label.is-lit,
+  .climb__caption {
+    animation: none;
+  }
+}
+@media (max-width: 440px) {
+  .climb__floor {
+    display: none;
+  }
+  .climb__label {
+    font-size: 0.78rem;
+    letter-spacing: 0;
+    word-spacing: -0.15em;
+  }
+}
+
 /* ---- results -------------------------------------------------------------------- */
 
 .verdict {

@@ -97,6 +97,7 @@ describe("playMachine", () => {
     expect(s.phase).toMatchObject({ kind: "answering", passing: true });
     s = playReducer(s, { type: "PASS_RESULT", outcome: "timed_out" });
     expect(s.phase).toMatchObject({ kind: "resolved", position: 3, result: { tier: null, points: 0, outcome: "timed_out" } });
+    expect(s.phase).toMatchObject({ reveal: false });
     expect(s.tiers[2]).toBeNull();
   });
 
@@ -111,13 +112,13 @@ describe("playMachine", () => {
     let s = answering(1);
     s = playReducer(s, { type: "PASS" });
     s = playReducer(s, { type: "PASS_RESULT", outcome: "passed" });
-    expect(s.phase).toMatchObject({ kind: "resolved", result: { outcome: "passed" } });
+    expect(s.phase).toMatchObject({ kind: "resolved", result: { outcome: "passed" }, reveal: false });
   });
 
   it("answer status timed_out is a miss", () => {
     let s = answering(1);
     s = playReducer(s, { type: "ANSWER_RESULT", text: "x", result: { status: "timed_out", seconds_remaining: 0 } });
-    expect(s.phase).toMatchObject({ kind: "resolved", result: { outcome: "timed_out", points: 0 } });
+    expect(s.phase).toMatchObject({ kind: "resolved", result: { outcome: "timed_out", points: 0 }, reveal: false });
   });
 
   it("NEXT after a resolved prompt serves the next one; after the last it finishes", () => {
@@ -134,7 +135,7 @@ describe("playMachine", () => {
   it("serving an already-closed prompt shows it as resolved, with known points from the device", () => {
     let s = initPlay({ promptCount: 7, decision: { action: "serve", position: 2 }, known: { 2: { tier: "deep_cut", points: 85 } }, total: 85 });
     s = playReducer(s, { type: "SERVED", prompt: served(2, { outcome: "answered", seconds_remaining: 0 }), now: NOW });
-    expect(s.phase).toMatchObject({ kind: "resolved", position: 2, result: { outcome: "answered", tier: "deep_cut", points: 85 } });
+    expect(s.phase).toMatchObject({ kind: "resolved", position: 2, result: { outcome: "answered", tier: "deep_cut", points: 85 }, reveal: false });
     expect(s.total).toBe(85); // not double-counted
   });
 
@@ -157,7 +158,18 @@ describe("playMachine", () => {
   it("already_resolved on answer or pass treats the prompt as resolved", () => {
     let s = answering(2);
     s = playReducer(s, { type: "ERROR", error: new ApiError(409, "already_resolved", "done", { outcome: "timed_out" }) });
-    expect(s.phase).toMatchObject({ kind: "resolved", position: 2, result: { outcome: "timed_out", points: 0 } });
+    expect(s.phase).toMatchObject({ kind: "resolved", position: 2, result: { outcome: "timed_out", points: 0 }, reveal: false });
+  });
+
+  it("an accept for a prompt already counted on this device does not replay the climb", () => {
+    let s = initPlay({ promptCount: 7, decision: { action: "serve", position: 1 }, known: { 1: { tier: "fair_point", points: 15 } }, total: 15 });
+    s = playReducer(s, { type: "SERVED", prompt: served(1), now: NOW });
+    s = playReducer(s, {
+      type: "ANSWER_RESULT", text: "x",
+      result: { status: "accepted", seconds_remaining: 3, answer: "X", tier: "fair_point", tier_label: "Fair Point", points: 15, provisional: false },
+    });
+    expect(s.phase).toMatchObject({ kind: "resolved", reveal: false });
+    expect(s.total).toBe(15);
   });
 
   it("play_finished goes to results", () => {
