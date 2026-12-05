@@ -1,0 +1,740 @@
+# Debatillion seed content. Import with:
+#   uv run debatillion import-prompts seed/prompts.yaml
+#
+# `prior` is a pseudo-count giving each answer a fair starting popularity, so the
+# first players aren't scored against an empty pool. `gem: true` marks the
+# curator's pick shown on the results screen. Aliases are normalised (case,
+# accents, punctuation, leading articles), so list genuinely different
+# spellings only. Curators should verify lists before approving them.
+
+packs:
+  - slug: formats-and-roles
+    title: Formats & Roles
+    description: The nuts and bolts of competitive debating.
+  - slug: fallacies-and-rhetoric
+    title: Fallacies & Rhetoric
+    description: How arguments persuade, and how they go wrong.
+  - slug: oratory-and-politics
+    title: Oratory & Politics
+    description: Speeches, campaigns, parliaments and courts.
+  - slug: big-ideas
+    title: Big Ideas
+    description: Philosophy, economics and political theory you'll hear in round.
+
+prompts:
+  # ---------------------------------------------------------------- formats & roles
+  - text: Name a competitive debate format
+    pack: formats-and-roles
+    answers:
+      - {text: British Parliamentary, aliases: [BP, British Parliamentary debate, Worlds style], prior: 20}
+      - {text: World Schools, aliases: [World Schools style, WSDC style, World Schools debate], prior: 12}
+      - {text: Policy debate, aliases: [Policy, Cross-examination debate, CX debate, CX], prior: 10}
+      - {text: Lincoln-Douglas, aliases: [LD, Lincoln Douglas debate, LD debate], prior: 8}
+      - {text: Asian Parliamentary, aliases: [AP, Asians format, Asian Parliamentary debate], prior: 8}
+      - {text: Public Forum, aliases: [PF, Public Forum debate], prior: 7}
+      - {text: Australs, aliases: [Australasian, Australasian Parliamentary, Australs format], prior: 4}
+      - {text: Karl Popper, aliases: [Karl Popper debate, Popper format], prior: 3}
+      - {text: American Parliamentary, aliases: [APDA, American Parli], prior: 3}
+      - {text: Oxford-style, aliases: [Oxford style debate, Oxford Union style], prior: 3}
+      - {text: Canadian Parliamentary, aliases: [CUSID, Canadian Parli], prior: 2}
+      - {text: Congressional Debate, aliases: [Student Congress, Congress debate], prior: 2}
+      - {text: Mace, aliases: [Mace format, ESU Mace], prior: 1, gem: true}
+
+  - text: Name a speaker role in British Parliamentary debate
+    pack: formats-and-roles
+    rules: Any of the eight speeches
+    answers:
+      - {text: Prime Minister, aliases: [PM], prior: 20}
+      - {text: Leader of the Opposition, aliases: [LO, Opposition Leader], prior: 15}
+      - {text: Deputy Prime Minister, aliases: [DPM], prior: 10}
+      - {text: Deputy Leader of the Opposition, aliases: [DLO], prior: 8}
+      - {text: Member of Government, aliases: [MG, Government Member], prior: 6}
+      - {text: Government Whip, aliases: [GW, Gov Whip], prior: 6}
+      - {text: Member of Opposition, aliases: [MO, Opposition Member, Member of the Opposition], prior: 5}
+      - {text: Opposition Whip, aliases: [OW, Opp Whip], prior: 5, gem: true}
+
+  - text: Name a piece of debate jargon
+    pack: formats-and-roles
+    rules: Terms used in competitive debating
+    answers:
+      - {text: Point of Information, aliases: [POI, POIs, Points of Information], prior: 20}
+      - {text: Rebuttal, aliases: [Rebuttals, Refutation], prior: 15}
+      - {text: Burden of proof, aliases: [Burden, Burdens], prior: 8}
+      - {text: Extension, aliases: [Extensions], prior: 8}
+      - {text: Clash, aliases: [Points of clash], prior: 7}
+      - {text: Mechanism, aliases: [Mechanisms], prior: 6}
+      - {text: Weighing, aliases: [Weighing mechanism], prior: 6}
+      - {text: Model, aliases: [Policy model], prior: 6}
+      - {text: Signposting, aliases: [Signpost], prior: 4}
+      - {text: Characterisation, aliases: [Characterization], prior: 4}
+      - {text: Framing, aliases: [Frame], prior: 4}
+      - {text: Counter-model, aliases: [Countermodel, Counterprop, Counter proposal], prior: 3}
+      - {text: Squirrel, aliases: [Squirrelling, Squirreling], prior: 2, gem: true}
+      - {text: Status quo, aliases: [SQ], prior: 3}
+      - {text: Swing team, aliases: [Swing], prior: 1}
+      - {text: Iron man, aliases: [Ironman, Iron-manning], prior: 1}
+      - {text: The break, aliases: [Break, Breaking], prior: 2}
+      - {text: Prep time, aliases: [Prep, Preparation time], prior: 3}
+
+  - text: Name a word that can follow "This House" in a motion
+    pack: formats-and-roles
+    rules: One word, e.g. "This House ___ ..."
+    answers:
+      - {text: would, aliases: [would like to], prior: 25}
+      - {text: believes, aliases: [believes that], prior: 20}
+      - {text: regrets, aliases: [regrets that], prior: 12, gem: true}
+      - {text: supports, prior: 10}
+      - {text: opposes, prior: 8}
+      - {text: prefers, prior: 8}
+      - {text: welcomes, prior: 3}
+      - {text: condemns, prior: 3}
+      - {text: celebrates, prior: 2}
+      - {text: should, prior: 2}
+      - {text: will, prior: 2}
+      - {text: approves, prior: 1}
+      - {text: rejects, prior: 1}
+
+  - text: Name a debating tournament
+    pack: formats-and-roles
+    answers:
+      - {text: World Universities Debating Championship, aliases: [WUDC, Worlds, World Universities], prior: 20}
+      - {text: World Schools Debating Championships, aliases: [WSDC, World Schools Championships], prior: 12}
+      - {text: European Universities Debating Championship, aliases: [EUDC, Euros], prior: 6}
+      - {text: Australs, aliases: [Australasian Intervarsity Debating Championships, Australasians], prior: 4}
+      - {text: North American Debating Championship, aliases: [NAUDC, NorthAms], prior: 3}
+      - {text: United Asian Debating Championship, aliases: [UADC, Asians], prior: 4}
+      - {text: Pan-African Universities Debating Championship, aliases: [PAUDC, Pan Africans], prior: 2}
+      - {text: Oxford IV, aliases: [Oxford Intervarsity], prior: 4}
+      - {text: Cambridge IV, aliases: [Cambridge Intervarsity], prior: 3}
+      - {text: Hart House IV, aliases: [Hart House], prior: 1, gem: true}
+      - {text: John Smith Memorial Mace, aliases: [The Mace, John Smith Mace], prior: 2}
+      - {text: NSDA Nationals, aliases: [National Speech and Debate Tournament, NSDA], prior: 3}
+      - {text: Tournament of Champions, aliases: [TOC], prior: 2}
+
+  - text: Name a city that has hosted the World Universities Debating Championship
+    pack: formats-and-roles
+    status: draft   # verify host list before approving
+    answers:
+      - {text: Glasgow, prior: 6}
+      - {text: Toronto, prior: 4}
+      - {text: Princeton, prior: 3}
+      - {text: Sydney, prior: 4}
+      - {text: Stellenbosch, prior: 2}
+      - {text: Cork, prior: 3}
+      - {text: Manila, prior: 4}
+      - {text: Singapore, prior: 3}
+      - {text: Kuala Lumpur, aliases: [KL], prior: 4}
+      - {text: Dublin, prior: 5}
+      - {text: Vancouver, prior: 2}
+      - {text: Bangkok, prior: 4}
+      - {text: Antalya, prior: 1}
+      - {text: Gaborone, prior: 1, gem: true}
+      - {text: Berlin, prior: 4}
+      - {text: Chennai, prior: 3}
+      - {text: Thessaloniki, prior: 2}
+      - {text: Mexico City, prior: 3}
+      - {text: Cape Town, prior: 4}
+      - {text: Belgrade, prior: 2}
+      - {text: Madrid, prior: 3}
+
+  # ---------------------------------------------------------- fallacies & rhetoric
+  - text: Name a logical fallacy
+    pack: fallacies-and-rhetoric
+    rules: English or Latin names accepted
+    answers:
+      - {text: Ad hominem, aliases: [Argumentum ad hominem, Personal attack], prior: 20}
+      - {text: Straw man, aliases: [Strawman, Straw man argument], prior: 20}
+      - {text: Slippery slope, prior: 15}
+      - {text: Red herring, prior: 10}
+      - {text: False dilemma, aliases: [False dichotomy, Either-or fallacy, Black and white fallacy], prior: 10}
+      - {text: Appeal to authority, aliases: [Argument from authority, Ad verecundiam], prior: 8}
+      - {text: Circular reasoning, aliases: [Begging the question, Circular argument, Petitio principii], prior: 7}
+      - {text: Bandwagon, aliases: [Appeal to popularity, Ad populum, Argumentum ad populum], prior: 6}
+      - {text: Tu quoque, aliases: [Whataboutism, Appeal to hypocrisy], prior: 5}
+      - {text: Hasty generalisation, aliases: [Hasty generalization], prior: 5}
+      - {text: Post hoc ergo propter hoc, aliases: [Post hoc, False cause], prior: 5}
+      - {text: No true Scotsman, prior: 4}
+      - {text: Appeal to emotion, aliases: [Argumentum ad passiones], prior: 4}
+      - {text: "Gambler's fallacy", prior: 3}
+      - {text: Sunk cost fallacy, aliases: [Sunk cost], prior: 3}
+      - {text: Appeal to ignorance, aliases: [Argument from ignorance, Ad ignorantiam], prior: 2}
+      - {text: Moving the goalposts, aliases: [Shifting the goalposts], prior: 2}
+      - {text: Loaded question, aliases: [Complex question], prior: 2}
+      - {text: Equivocation, prior: 2}
+      - {text: Appeal to nature, prior: 2}
+      - {text: Anecdotal evidence, aliases: [Anecdotal fallacy, Appeal to anecdote], prior: 2}
+      - {text: Fallacy of composition, aliases: [Composition fallacy], prior: 1}
+      - {text: Fallacy of division, aliases: [Division fallacy], prior: 1}
+      - {text: Genetic fallacy, prior: 1}
+      - {text: Argument to moderation, aliases: [Middle ground fallacy, Golden mean fallacy], prior: 1}
+      - {text: Texas sharpshooter, aliases: [Texas sharpshooter fallacy], prior: 1, gem: true}
+
+  - text: Name a rhetorical device
+    pack: fallacies-and-rhetoric
+    answers:
+      - {text: Alliteration, prior: 15}
+      - {text: Metaphor, prior: 15}
+      - {text: Rhetorical question, prior: 12}
+      - {text: Hyperbole, prior: 10}
+      - {text: Simile, prior: 10}
+      - {text: Anaphora, prior: 8}
+      - {text: Tricolon, aliases: [Rule of three, Triad], prior: 8}
+      - {text: Repetition, prior: 8}
+      - {text: Antithesis, prior: 5}
+      - {text: Personification, prior: 5}
+      - {text: Irony, prior: 4}
+      - {text: Chiasmus, prior: 3}
+      - {text: Oxymoron, prior: 3}
+      - {text: Euphemism, prior: 3}
+      - {text: Juxtaposition, prior: 3}
+      - {text: Onomatopoeia, prior: 3}
+      - {text: Epistrophe, aliases: [Epiphora], prior: 2}
+      - {text: Understatement, prior: 2}
+      - {text: Litotes, prior: 1, gem: true}
+      - {text: Apophasis, aliases: [Paralipsis, Praeteritio], prior: 1}
+      - {text: Asyndeton, prior: 1}
+      - {text: Polysyndeton, prior: 1}
+      - {text: Zeugma, prior: 1}
+      - {text: Synecdoche, prior: 1}
+      - {text: Metonymy, prior: 1}
+
+  - text: Name one of the five canons of rhetoric
+    pack: fallacies-and-rhetoric
+    rules: English or Latin names accepted
+    answers:
+      - {text: Invention, aliases: [Inventio], prior: 6}
+      - {text: Arrangement, aliases: [Dispositio, Disposition], prior: 5}
+      - {text: Style, aliases: [Elocutio], prior: 6}
+      - {text: Memory, aliases: [Memoria], prior: 4, gem: true}
+      - {text: Delivery, aliases: [Pronuntiatio, Actio], prior: 7}
+
+  - text: Name a famous speech
+    pack: fallacies-and-rhetoric
+    rules: By title or its famous line
+    answers:
+      - {text: I Have a Dream, prior: 25}
+      - {text: Gettysburg Address, aliases: [Four score and seven years ago], prior: 18}
+      - {text: We Shall Fight on the Beaches, aliases: [Fight them on the beaches], prior: 12}
+      - {text: Ich bin ein Berliner, prior: 6}
+      - {text: Tear Down This Wall, aliases: [Mr Gorbachev tear down this wall], prior: 6}
+      - {text: "Kennedy's inaugural address", aliases: [Ask not what your country can do for you, JFK inaugural address], prior: 6}
+      - {text: "Blood, Toil, Tears and Sweat", aliases: [Blood toil tears and sweat speech], prior: 4}
+      - {text: Their Finest Hour, prior: 3}
+      - {text: "Ain't I a Woman?", aliases: [Aint I a woman], prior: 3}
+      - {text: Quit India, aliases: [Quit India speech], prior: 3}
+      - {text: Tryst with Destiny, prior: 2, gem: true}
+      - {text: I Am Prepared to Die, prior: 2}
+      - {text: Four Freedoms, aliases: [Four Freedoms speech], prior: 2}
+      - {text: "Roosevelt's first inaugural address", aliases: [The only thing we have to fear is fear itself, Nothing to fear but fear itself], prior: 4}
+      - {text: The Ballot or the Bullet, prior: 2}
+      - {text: "I've Been to the Mountaintop", aliases: [Mountaintop speech], prior: 2}
+      - {text: Cross of Gold, aliases: [Cross of Gold speech], prior: 1}
+      - {text: Sinews of Peace, aliases: [Iron Curtain speech], prior: 2}
+      - {text: Wind of Change, aliases: [Wind of Change speech], prior: 1}
+      - {text: "Pericles' Funeral Oration", aliases: [Funeral Oration], prior: 1}
+      - {text: "Women's Rights Are Human Rights", prior: 1}
+
+  - text: Name an orator or rhetorician of ancient Greece or Rome
+    pack: fallacies-and-rhetoric
+    answers:
+      - {text: Cicero, aliases: [Marcus Tullius Cicero, Tully], prior: 20}
+      - {text: Demosthenes, prior: 12}
+      - {text: Pericles, prior: 8}
+      - {text: Aristotle, prior: 8}
+      - {text: Quintilian, prior: 4}
+      - {text: Gorgias, prior: 3}
+      - {text: Isocrates, prior: 2}
+      - {text: Protagoras, prior: 2}
+      - {text: Julius Caesar, aliases: [Caesar], prior: 4}
+      - {text: Mark Antony, aliases: [Marcus Antonius], prior: 3}
+      - {text: Cato the Elder, aliases: [Cato], prior: 2}
+      - {text: Lysias, prior: 1}
+      - {text: Aeschines, prior: 1}
+      - {text: Hortensius, aliases: [Quintus Hortensius], prior: 1, gem: true}
+
+  # ------------------------------------------------------------ oratory & politics
+  - text: Name a candidate who took part in a US presidential general-election debate
+    pack: oratory-and-politics
+    rules: Presidential (not VP) debates, 1960 onwards
+    answers:
+      - {text: John F. Kennedy, aliases: [JFK, Kennedy, John Kennedy], prior: 10}
+      - {text: Richard Nixon, aliases: [Nixon], prior: 8}
+      - {text: Gerald Ford, aliases: [Ford], prior: 3}
+      - {text: Jimmy Carter, aliases: [Carter], prior: 4}
+      - {text: Ronald Reagan, aliases: [Reagan], prior: 6}
+      - {text: John Anderson, prior: 1, gem: true}
+      - {text: Walter Mondale, aliases: [Mondale], prior: 2}
+      - {text: George H. W. Bush, aliases: [George HW Bush, George Bush Sr, HW Bush, Bush Sr], prior: 3}
+      - {text: Michael Dukakis, aliases: [Dukakis], prior: 2}
+      - {text: Bill Clinton, prior: 5}
+      - {text: Ross Perot, aliases: [Perot], prior: 2}
+      - {text: Bob Dole, aliases: [Dole], prior: 2}
+      - {text: Al Gore, aliases: [Gore], prior: 3}
+      - {text: George W. Bush, aliases: [George W Bush, Dubya, GW Bush, Bush Jr], prior: 4}
+      - {text: John Kerry, aliases: [Kerry], prior: 2}
+      - {text: Barack Obama, aliases: [Obama], prior: 10}
+      - {text: John McCain, aliases: [McCain], prior: 3}
+      - {text: Mitt Romney, aliases: [Romney], prior: 3}
+      - {text: Hillary Clinton, aliases: [Hillary, Hillary Rodham Clinton], prior: 8}
+      - {text: Donald Trump, aliases: [Trump], prior: 15}
+      - {text: Joe Biden, aliases: [Biden], prior: 10}
+      - {text: Kamala Harris, aliases: [Harris, Kamala], prior: 5}
+
+  - text: Name a candidate who took part in a US vice-presidential debate
+    pack: oratory-and-politics
+    rules: 1976 onwards
+    answers:
+      - {text: Walter Mondale, aliases: [Mondale], prior: 1}
+      - {text: Bob Dole, aliases: [Dole], prior: 1}
+      - {text: George H. W. Bush, aliases: [George HW Bush, George Bush, Bush Sr], prior: 2}
+      - {text: Geraldine Ferraro, aliases: [Ferraro], prior: 2}
+      - {text: Dan Quayle, aliases: [Quayle], prior: 3}
+      - {text: Lloyd Bentsen, aliases: [Bentsen], prior: 2}
+      - {text: James Stockdale, aliases: [Stockdale], prior: 1, gem: true}
+      - {text: Al Gore, aliases: [Gore], prior: 2}
+      - {text: Jack Kemp, aliases: [Kemp], prior: 1}
+      - {text: Dick Cheney, aliases: [Cheney], prior: 4}
+      - {text: Joe Lieberman, aliases: [Lieberman], prior: 1}
+      - {text: John Edwards, aliases: [Edwards], prior: 1}
+      - {text: Joe Biden, aliases: [Biden], prior: 6}
+      - {text: Sarah Palin, aliases: [Palin], prior: 6}
+      - {text: Paul Ryan, aliases: [Ryan], prior: 2}
+      - {text: Tim Kaine, aliases: [Kaine], prior: 2}
+      - {text: Mike Pence, aliases: [Pence], prior: 6}
+      - {text: Kamala Harris, aliases: [Harris, Kamala], prior: 6}
+      - {text: JD Vance, aliases: [J D Vance, Vance], prior: 5}
+      - {text: Tim Walz, aliases: [Walz], prior: 4}
+
+  - text: Name a UK prime minister since 1945
+    pack: oratory-and-politics
+    answers:
+      - {text: Clement Attlee, aliases: [Attlee], prior: 4}
+      - {text: Winston Churchill, aliases: [Churchill], prior: 15}
+      - {text: Anthony Eden, aliases: [Eden], prior: 2}
+      - {text: Harold Macmillan, aliases: [Macmillan], prior: 2}
+      - {text: Alec Douglas-Home, aliases: [Douglas-Home, Alec Douglas Home], prior: 1, gem: true}
+      - {text: Harold Wilson, aliases: [Wilson], prior: 3}
+      - {text: Edward Heath, aliases: [Ted Heath, Heath], prior: 2}
+      - {text: James Callaghan, aliases: [Jim Callaghan, Callaghan], prior: 1}
+      - {text: Margaret Thatcher, aliases: [Thatcher], prior: 15}
+      - {text: John Major, aliases: [Major], prior: 4}
+      - {text: Tony Blair, aliases: [Blair], prior: 12}
+      - {text: Gordon Brown, aliases: [Brown], prior: 4}
+      - {text: David Cameron, aliases: [Cameron], prior: 6}
+      - {text: Theresa May, aliases: [May], prior: 5}
+      - {text: Boris Johnson, aliases: [Boris, Johnson], prior: 8}
+      - {text: Liz Truss, aliases: [Truss], prior: 5}
+      - {text: Rishi Sunak, aliases: [Sunak], prior: 5}
+      - {text: Keir Starmer, aliases: [Starmer], prior: 5}
+
+  - text: Name a national legislature by its own name
+    pack: oratory-and-politics
+    rules: Its proper name, not just "parliament"
+    answers:
+      - {text: Congress, aliases: [US Congress, United States Congress], prior: 15}
+      - {text: House of Commons, prior: 12}
+      - {text: House of Lords, prior: 5}
+      - {text: Bundestag, prior: 8}
+      - {text: Bundesrat, prior: 2}
+      - {text: Knesset, prior: 6}
+      - {text: State Duma, aliases: [Duma], prior: 5}
+      - {text: National Diet, aliases: [Diet, Kokkai], prior: 3}
+      - {text: Oireachtas, prior: 2}
+      - {text: Dáil Éireann, aliases: [Dail, Dáil], prior: 3}
+      - {text: Riksdag, prior: 2}
+      - {text: Storting, aliases: [Stortinget], prior: 2}
+      - {text: Folketing, aliases: [Folketinget], prior: 1}
+      - {text: Althing, aliases: [Alþingi, Althingi], prior: 1}
+      - {text: Sejm, prior: 2}
+      - {text: Lok Sabha, prior: 4}
+      - {text: Rajya Sabha, prior: 2}
+      - {text: Cortes Generales, aliases: [Cortes], prior: 1}
+      - {text: Eduskunta, prior: 1}
+      - {text: Riigikogu, prior: 1}
+      - {text: Saeima, prior: 1}
+      - {text: Seimas, prior: 1}
+      - {text: States General, aliases: [Staten-Generaal], prior: 1}
+      - {text: Majlis, prior: 2}
+      - {text: Tynwald, prior: 1, gem: true}
+
+  - text: Name a term from parliamentary procedure
+    pack: oratory-and-politics
+    answers:
+      - {text: Filibuster, prior: 12}
+      - {text: Quorum, prior: 8}
+      - {text: Point of order, prior: 8}
+      - {text: Motion of no confidence, aliases: [No confidence vote, Vote of no confidence, No confidence motion], prior: 8}
+      - {text: Whip, aliases: [Three-line whip, Party whip], prior: 6}
+      - {text: Speaker, aliases: [Speaker of the House], prior: 6}
+      - {text: Cloture, prior: 4}
+      - {text: Division, aliases: [Division bell, Division lobby], prior: 3}
+      - {text: Hansard, prior: 3}
+      - {text: Prorogation, aliases: [Prorogue], prior: 3}
+      - {text: Dissolution, prior: 2}
+      - {text: Royal Assent, prior: 3}
+      - {text: Second reading, prior: 3}
+      - {text: First reading, prior: 2}
+      - {text: Third reading, prior: 1}
+      - {text: Veto, prior: 4}
+      - {text: Amendment, prior: 5}
+      - {text: "Prime Minister's Questions", aliases: [PMQs, Question Time], prior: 4}
+      - {text: Backbencher, aliases: [Backbench], prior: 3}
+      - {text: Adjournment, prior: 2}
+      - {text: Guillotine motion, aliases: [Guillotine, Allocation of time motion], prior: 1}
+      - {text: Ping-pong, aliases: [Parliamentary ping pong], prior: 1, gem: true}
+      - {text: Reconciliation, aliases: [Budget reconciliation], prior: 1}
+
+  - text: Name a landmark US Supreme Court case
+    pack: oratory-and-politics
+    rules: Short names like "Roe" are fine
+    answers:
+      - {text: Brown v. Board of Education, aliases: [Brown, Brown v Board], prior: 15}
+      - {text: Roe v. Wade, aliases: [Roe], prior: 15}
+      - {text: Marbury v. Madison, aliases: [Marbury], prior: 8}
+      - {text: Miranda v. Arizona, aliases: [Miranda], prior: 7}
+      - {text: Plessy v. Ferguson, aliases: [Plessy], prior: 6}
+      - {text: Dred Scott v. Sandford, aliases: [Dred Scott], prior: 5}
+      - {text: Obergefell v. Hodges, aliases: [Obergefell], prior: 5}
+      - {text: Citizens United v. FEC, aliases: [Citizens United], prior: 5}
+      - {text: "Dobbs v. Jackson Women's Health Organization", aliases: [Dobbs, Dobbs v Jackson], prior: 5}
+      - {text: Gideon v. Wainwright, aliases: [Gideon], prior: 3}
+      - {text: Loving v. Virginia, aliases: [Loving], prior: 3}
+      - {text: Bush v. Gore, prior: 3}
+      - {text: Mapp v. Ohio, aliases: [Mapp], prior: 2}
+      - {text: Tinker v. Des Moines, aliases: [Tinker], prior: 2}
+      - {text: New York Times Co. v. Sullivan, aliases: [NYT v Sullivan, New York Times v Sullivan], prior: 2}
+      - {text: McCulloch v. Maryland, aliases: [McCulloch], prior: 2}
+      - {text: Korematsu v. United States, aliases: [Korematsu], prior: 2}
+      - {text: Griswold v. Connecticut, aliases: [Griswold], prior: 2}
+      - {text: District of Columbia v. Heller, aliases: [Heller, DC v Heller], prior: 2}
+      - {text: United States v. Nixon, aliases: [US v Nixon], prior: 2}
+      - {text: Gibbons v. Ogden, aliases: [Gibbons], prior: 1}
+      - {text: Lochner v. New York, aliases: [Lochner], prior: 1, gem: true}
+      - {text: Texas v. Johnson, prior: 1}
+      - {text: Lawrence v. Texas, prior: 1}
+      - {text: Shelby County v. Holder, aliases: [Shelby County], prior: 1}
+
+  - text: Name a famous political slogan
+    pack: oratory-and-politics
+    answers:
+      - {text: Yes We Can, prior: 12}
+      - {text: Make America Great Again, aliases: [MAGA], prior: 15}
+      - {text: Take Back Control, prior: 6}
+      - {text: "Liberté, égalité, fraternité", aliases: [Liberty equality fraternity], prior: 6}
+      - {text: No taxation without representation, prior: 6}
+      - {text: "Workers of the world, unite!", aliases: [Workers of the world unite], prior: 4}
+      - {text: "It's the economy, stupid", aliases: [The economy stupid], prior: 4}
+      - {text: I Like Ike, prior: 3}
+      - {text: Get Brexit Done, prior: 4}
+      - {text: Strong and Stable, prior: 2}
+      - {text: "Labour Isn't Working", prior: 2, gem: true}
+      - {text: Stronger Together, prior: 2}
+      - {text: Morning in America, aliases: [It's morning again in America], prior: 2}
+      - {text: "Peace, Land and Bread", aliases: [Peace land bread], prior: 1}
+      - {text: "Sí, se puede", aliases: [Si se puede], prior: 2}
+      - {text: Black Lives Matter, aliases: [BLM], prior: 4}
+
+  - text: Name a film centred on debate, persuasion or courtroom argument
+    pack: oratory-and-politics
+    rules: Courtroom dramas count
+    answers:
+      - {text: 12 Angry Men, aliases: [Twelve Angry Men], prior: 15}
+      - {text: The Great Debaters, prior: 10}
+      - {text: To Kill a Mockingbird, prior: 10}
+      - {text: A Few Good Men, prior: 8}
+      - {text: Thank You for Smoking, prior: 5}
+      - {text: "The King's Speech", prior: 5}
+      - {text: Mr. Smith Goes to Washington, aliases: [Mr Smith Goes to Washington], prior: 3}
+      - {text: My Cousin Vinny, prior: 4}
+      - {text: Legally Blonde, prior: 5}
+      - {text: Philadelphia, prior: 2}
+      - {text: Inherit the Wind, prior: 2}
+      - {text: Anatomy of a Murder, prior: 2}
+      - {text: Witness for the Prosecution, prior: 2}
+      - {text: The Trial of the Chicago 7, aliases: [Trial of the Chicago Seven], prior: 3}
+      - {text: Anatomy of a Fall, prior: 2}
+      - {text: Darkest Hour, prior: 2}
+      - {text: Lincoln, prior: 2}
+      - {text: Selma, prior: 1}
+      - {text: The Verdict, prior: 1}
+      - {text: Rocket Science, prior: 1, gem: true}
+
+  - text: Name a debating society or union
+    pack: oratory-and-politics
+    answers:
+      - {text: Oxford Union, prior: 20}
+      - {text: Cambridge Union, prior: 12}
+      - {text: Yale Political Union, prior: 4}
+      - {text: Philomathean Society, aliases: [Philo, Penn Philomathean Society], prior: 2}
+      - {text: Hart House Debating Club, aliases: [Hart House Debates], prior: 2}
+      - {text: University Philosophical Society, aliases: [The Phil, Trinity Phil], prior: 3}
+      - {text: College Historical Society, aliases: [The Hist], prior: 3}
+      - {text: Literary and Historical Society, aliases: [L&H, UCD L&H], prior: 2}
+      - {text: Durham Union Society, aliases: [Durham Union], prior: 3}
+      - {text: Glasgow University Union, aliases: [GUU], prior: 2}
+      - {text: Edinburgh University Debates Union, aliases: [EUDU, Edinburgh Debates Union], prior: 1}
+      - {text: Sydney University Debating Society, aliases: [SUDS], prior: 2}
+      - {text: Harvard College Debating Union, aliases: [HCDU], prior: 2}
+      - {text: St Andrews Union Debating Society, aliases: [St Andrews Debating Society], prior: 1, gem: true}
+
+  - text: Name a human-rights or civil-rights activist
+    pack: oratory-and-politics
+    answers:
+      - {text: Martin Luther King Jr., aliases: [MLK, Martin Luther King, Dr King], prior: 20}
+      - {text: Nelson Mandela, aliases: [Mandela, Madiba], prior: 15}
+      - {text: Mahatma Gandhi, aliases: [Gandhi, Mohandas Gandhi], prior: 15}
+      - {text: Rosa Parks, prior: 10}
+      - {text: Malala Yousafzai, aliases: [Malala], prior: 8}
+      - {text: Malcolm X, prior: 8}
+      - {text: Harriet Tubman, prior: 5}
+      - {text: Frederick Douglass, aliases: [Douglass], prior: 4}
+      - {text: Sojourner Truth, prior: 3}
+      - {text: Emmeline Pankhurst, aliases: [Pankhurst], prior: 4}
+      - {text: Susan B. Anthony, aliases: [Susan B Anthony], prior: 3}
+      - {text: Desmond Tutu, aliases: [Archbishop Tutu], prior: 4}
+      - {text: Harvey Milk, prior: 3}
+      - {text: Cesar Chavez, aliases: [César Chávez], prior: 2}
+      - {text: Eleanor Roosevelt, prior: 3}
+      - {text: Steve Biko, aliases: [Biko], prior: 2}
+      - {text: Wangari Maathai, prior: 1}
+      - {text: B. R. Ambedkar, aliases: [Ambedkar, BR Ambedkar, Babasaheb Ambedkar], prior: 3}
+      - {text: Marsha P. Johnson, aliases: [Marsha P Johnson], prior: 2}
+      - {text: John Lewis, prior: 2}
+      - {text: Andrei Sakharov, aliases: [Sakharov], prior: 1}
+      - {text: Václav Havel, aliases: [Havel], prior: 1}
+      - {text: Liu Xiaobo, prior: 1, gem: true}
+
+  - text: Name a place that has held an independence referendum
+    pack: oratory-and-politics
+    rules: Binding or not
+    answers:
+      - {text: Scotland, prior: 20}
+      - {text: Quebec, aliases: [Québec], prior: 10}
+      - {text: Catalonia, aliases: [Catalunya], prior: 10}
+      - {text: South Sudan, prior: 5}
+      - {text: East Timor, aliases: [Timor-Leste], prior: 4}
+      - {text: Montenegro, prior: 3}
+      - {text: Eritrea, prior: 2}
+      - {text: New Caledonia, prior: 3}
+      - {text: Bougainville, prior: 1, gem: true}
+      - {text: Iraqi Kurdistan, aliases: [Kurdistan, Kurdistan Region], prior: 3}
+      - {text: Ukraine, prior: 3}
+      - {text: Slovenia, prior: 2}
+      - {text: Croatia, prior: 2}
+      - {text: Bosnia and Herzegovina, aliases: [Bosnia], prior: 2}
+      - {text: Iceland, prior: 1}
+      - {text: Algeria, prior: 1}
+      - {text: Norway, prior: 1}
+
+  # ----------------------------------------------------------------------- big ideas
+  - text: Name a philosopher often cited in debates
+    pack: big-ideas
+    answers:
+      - {text: John Stuart Mill, aliases: [Mill, JS Mill, J S Mill], prior: 15}
+      - {text: Immanuel Kant, aliases: [Kant], prior: 15}
+      - {text: John Rawls, aliases: [Rawls], prior: 12}
+      - {text: Jeremy Bentham, aliases: [Bentham], prior: 8}
+      - {text: Peter Singer, aliases: [Singer], prior: 6}
+      - {text: Thomas Hobbes, aliases: [Hobbes], prior: 6}
+      - {text: John Locke, aliases: [Locke], prior: 6}
+      - {text: Robert Nozick, aliases: [Nozick], prior: 4}
+      - {text: Jean-Jacques Rousseau, aliases: [Rousseau], prior: 4}
+      - {text: Aristotle, prior: 6}
+      - {text: Plato, prior: 5}
+      - {text: Socrates, prior: 4}
+      - {text: Friedrich Nietzsche, aliases: [Nietzsche], prior: 4}
+      - {text: Karl Marx, aliases: [Marx], prior: 5}
+      - {text: Isaiah Berlin, prior: 2}
+      - {text: Michel Foucault, aliases: [Foucault], prior: 2}
+      - {text: Hannah Arendt, aliases: [Arendt], prior: 2}
+      - {text: Martha Nussbaum, aliases: [Nussbaum], prior: 2}
+      - {text: Amartya Sen, prior: 2}
+      - {text: Simone de Beauvoir, aliases: [de Beauvoir, Beauvoir], prior: 2}
+      - {text: David Hume, aliases: [Hume], prior: 2}
+      - {text: Niccolò Machiavelli, aliases: [Machiavelli], prior: 3}
+      - {text: Confucius, prior: 2}
+      - {text: Thomas Aquinas, aliases: [Aquinas], prior: 1}
+      - {text: Frantz Fanon, aliases: [Fanon], prior: 1}
+      - {text: Judith Butler, prior: 1}
+      - {text: Ronald Dworkin, aliases: [Dworkin], prior: 1}
+      - {text: Michael Sandel, aliases: [Sandel], prior: 1}
+      - {text: Philippa Foot, prior: 1}
+      - {text: Derek Parfit, aliases: [Parfit], prior: 1, gem: true}
+
+  - text: Name an ethical theory or school of moral philosophy
+    pack: big-ideas
+    answers:
+      - {text: Utilitarianism, prior: 20}
+      - {text: Deontology, aliases: [Kantian ethics, Deontological ethics], prior: 15}
+      - {text: Virtue ethics, prior: 10}
+      - {text: Consequentialism, prior: 8}
+      - {text: Moral relativism, aliases: [Relativism, Ethical relativism], prior: 4}
+      - {text: Social contract theory, aliases: [Contractarianism, Social contract], prior: 4}
+      - {text: Contractualism, aliases: [Scanlonian contractualism], prior: 1}
+      - {text: Ethical egoism, aliases: [Egoism], prior: 2}
+      - {text: Care ethics, aliases: [Ethics of care], prior: 2}
+      - {text: Divine command theory, prior: 2}
+      - {text: Natural law, aliases: [Natural law theory], prior: 2}
+      - {text: Existentialism, prior: 2}
+      - {text: Stoicism, prior: 2}
+      - {text: Hedonism, prior: 2}
+      - {text: Nihilism, aliases: [Moral nihilism], prior: 1}
+      - {text: Pragmatism, prior: 1}
+      - {text: Particularism, aliases: [Moral particularism], prior: 1, gem: true}
+
+  - text: Name a famous thought experiment
+    pack: big-ideas
+    answers:
+      - {text: Trolley problem, prior: 25}
+      - {text: Veil of ignorance, aliases: [Original position], prior: 10}
+      - {text: Ship of Theseus, prior: 8}
+      - {text: "Prisoner's dilemma", prior: 8}
+      - {text: "Schrödinger's cat", aliases: [Schrodingers cat], prior: 8}
+      - {text: Brain in a vat, prior: 5}
+      - {text: Experience machine, aliases: [Nozick's experience machine], prior: 4}
+      - {text: Chinese room, prior: 4}
+      - {text: Allegory of the cave, aliases: [Plato's cave], prior: 5}
+      - {text: Drowning child, aliases: [Singer's pond, Shallow pond], prior: 3}
+      - {text: The violinist, aliases: [Thomson's violinist], prior: 2}
+      - {text: "Mary's room", aliases: [Knowledge argument], prior: 2}
+      - {text: Ring of Gyges, prior: 2}
+      - {text: Philosophical zombie, aliases: [P-zombie, Zombie argument], prior: 2}
+      - {text: Twin Earth, prior: 1}
+      - {text: "Newcomb's problem", aliases: [Newcomb's paradox], prior: 1}
+      - {text: The Ones Who Walk Away from Omelas, aliases: [Omelas], prior: 1}
+      - {text: "Buridan's ass", prior: 1}
+      - {text: Utility monster, prior: 1, gem: true}
+
+  - text: Name a political ideology
+    pack: big-ideas
+    answers:
+      - {text: Liberalism, prior: 15}
+      - {text: Conservatism, prior: 15}
+      - {text: Socialism, prior: 15}
+      - {text: Communism, prior: 12}
+      - {text: Libertarianism, prior: 8}
+      - {text: Anarchism, prior: 6}
+      - {text: Fascism, prior: 6}
+      - {text: Marxism, prior: 5}
+      - {text: Social democracy, prior: 4}
+      - {text: Nationalism, prior: 4}
+      - {text: Populism, prior: 3}
+      - {text: Feminism, prior: 3}
+      - {text: Green politics, aliases: [Environmentalism, Ecologism], prior: 3}
+      - {text: Neoliberalism, prior: 3}
+      - {text: Progressivism, prior: 2}
+      - {text: Centrism, prior: 2}
+      - {text: Monarchism, prior: 1}
+      - {text: Christian democracy, prior: 1}
+      - {text: Syndicalism, aliases: [Anarcho-syndicalism], prior: 1}
+      - {text: Distributism, prior: 1, gem: true}
+
+  - text: Name a form of government
+    pack: big-ideas
+    answers:
+      - {text: Democracy, prior: 20}
+      - {text: Monarchy, prior: 12}
+      - {text: Republic, prior: 8}
+      - {text: Dictatorship, prior: 8}
+      - {text: Constitutional monarchy, prior: 5}
+      - {text: Absolute monarchy, prior: 3}
+      - {text: Oligarchy, prior: 6}
+      - {text: Theocracy, prior: 5}
+      - {text: Autocracy, prior: 4}
+      - {text: Aristocracy, prior: 3}
+      - {text: Plutocracy, prior: 2}
+      - {text: Technocracy, prior: 2}
+      - {text: Meritocracy, prior: 2}
+      - {text: Kleptocracy, prior: 1}
+      - {text: Military junta, aliases: [Junta, Stratocracy], prior: 2}
+      - {text: Direct democracy, prior: 2}
+      - {text: Federation, aliases: [Federal republic, Federalism], prior: 2}
+      - {text: Totalitarianism, aliases: [Totalitarian state], prior: 2}
+      - {text: Anarchy, prior: 2}
+      - {text: Gerontocracy, prior: 1}
+      - {text: Timocracy, prior: 1}
+      - {text: Epistocracy, prior: 1, gem: true}
+
+  - text: Name an economic concept that comes up in debates
+    pack: big-ideas
+    answers:
+      - {text: Supply and demand, prior: 15}
+      - {text: Opportunity cost, prior: 12}
+      - {text: Externality, aliases: [Externalities, Negative externality], prior: 10}
+      - {text: Tragedy of the commons, prior: 8}
+      - {text: Moral hazard, prior: 7}
+      - {text: Inflation, prior: 7}
+      - {text: Free rider problem, aliases: [Free riding, Free rider], prior: 5}
+      - {text: Comparative advantage, prior: 4}
+      - {text: Market failure, prior: 4}
+      - {text: Public good, aliases: [Public goods], prior: 4}
+      - {text: Diminishing returns, aliases: [Law of diminishing returns, Diminishing marginal utility], prior: 3}
+      - {text: Invisible hand, prior: 3}
+      - {text: Information asymmetry, aliases: [Asymmetric information], prior: 3}
+      - {text: Elasticity, aliases: [Price elasticity], prior: 2}
+      - {text: Pareto efficiency, aliases: [Pareto optimality, Pareto optimal], prior: 2}
+      - {text: Deadweight loss, prior: 2}
+      - {text: Principal-agent problem, aliases: [Agency problem], prior: 2}
+      - {text: Regulatory capture, prior: 2}
+      - {text: Rent-seeking, aliases: [Rent seeking], prior: 2}
+      - {text: Pigouvian tax, aliases: [Pigovian tax], prior: 1}
+      - {text: Laffer curve, prior: 1}
+      - {text: Multiplier effect, aliases: [Keynesian multiplier], prior: 1}
+      - {text: Jevons paradox, prior: 1}
+      - {text: "Goodhart's law", prior: 1}
+      - {text: Cobra effect, prior: 1, gem: true}
+
+  - text: Name an international organisation
+    pack: big-ideas
+    rules: Intergovernmental bodies or international NGOs
+    answers:
+      - {text: United Nations, aliases: [UN], prior: 20}
+      - {text: NATO, aliases: [North Atlantic Treaty Organization], prior: 12}
+      - {text: European Union, aliases: [EU], prior: 12}
+      - {text: World Health Organization, aliases: [WHO], prior: 6}
+      - {text: World Trade Organization, aliases: [WTO], prior: 5}
+      - {text: International Monetary Fund, aliases: [IMF], prior: 5}
+      - {text: World Bank, prior: 5}
+      - {text: African Union, aliases: [AU], prior: 3}
+      - {text: ASEAN, aliases: [Association of Southeast Asian Nations], prior: 3}
+      - {text: Commonwealth of Nations, aliases: [The Commonwealth, Commonwealth], prior: 3}
+      - {text: OPEC, prior: 3}
+      - {text: G20, aliases: [Group of Twenty], prior: 3}
+      - {text: G7, aliases: [Group of Seven], prior: 3}
+      - {text: OECD, prior: 2}
+      - {text: International Criminal Court, aliases: [ICC], prior: 3}
+      - {text: Interpol, prior: 2}
+      - {text: International Committee of the Red Cross, aliases: [Red Cross, ICRC], prior: 3}
+      - {text: Amnesty International, aliases: [Amnesty], prior: 3}
+      - {text: Arab League, aliases: [League of Arab States], prior: 1}
+      - {text: Organization of American States, aliases: [OAS], prior: 1}
+      - {text: UNESCO, prior: 2}
+      - {text: UNICEF, prior: 2}
+      - {text: Council of Europe, prior: 1}
+      - {text: Mercosur, prior: 1}
+      - {text: BRICS, prior: 2}
+      - {text: Médecins Sans Frontières, aliases: [Doctors Without Borders, MSF], prior: 2}
+      - {text: Greenpeace, prior: 2}
+      - {text: SAARC, aliases: [South Asian Association for Regional Cooperation], prior: 1, gem: true}
+
+  - text: Name a dystopian or post-apocalyptic novel
+    pack: big-ideas
+    answers:
+      - {text: Nineteen Eighty-Four, aliases: ["1984", Nineteen Eighty Four], prior: 20}
+      - {text: Brave New World, prior: 12}
+      - {text: Fahrenheit 451, prior: 10}
+      - {text: "The Handmaid's Tale", prior: 10}
+      - {text: Animal Farm, prior: 8}
+      - {text: The Hunger Games, prior: 8}
+      - {text: Lord of the Flies, prior: 5}
+      - {text: A Clockwork Orange, prior: 4}
+      - {text: The Road, prior: 4}
+      - {text: The Giver, prior: 4}
+      - {text: Never Let Me Go, prior: 3}
+      - {text: Divergent, prior: 3}
+      - {text: "Do Androids Dream of Electric Sheep?", aliases: [Do Androids Dream of Electric Sheep], prior: 2}
+      - {text: Oryx and Crake, prior: 1}
+      - {text: The Children of Men, aliases: [Children of Men], prior: 2}
+      - {text: Parable of the Sower, prior: 1}
+      - {text: Station Eleven, prior: 1}
+      - {text: We, aliases: [Zamyatin's We], prior: 1, gem: true}
