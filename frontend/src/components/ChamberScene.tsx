@@ -62,18 +62,6 @@ function Desk({ side }: { side: Side }) {
       <rect x={x} y={DESK_TOP} width={DESK_W} height={1} fill="#c99b3d" />
       <rect x={x + 1} y={DESK_TOP + 2} width={DESK_W - 2} height={13} fill={cloth} />
       <rect x={x + 1} y={DESK_TOP + 3} width={DESK_W - 2} height={1} fill={trim} opacity="0.7" />
-      <text
-        x={x + DESK_W / 2}
-        y={DESK_TOP + 11}
-        textAnchor="middle"
-        fontFamily="VT323, monospace"
-        fontSize={6}
-        letterSpacing={0.6}
-        fill={trim}
-        opacity="0.9"
-      >
-        {side === "prop" ? "PROPOSITION" : "OPPOSITION"}
-      </text>
       <rect x={x + 2} y={DESK_TOP + 15} width={2} height={4} fill="#4a3220" />
       <rect x={x + DESK_W - 4} y={DESK_TOP + 15} width={2} height={4} fill="#4a3220" />
     </g>

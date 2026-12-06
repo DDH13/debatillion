@@ -10,8 +10,8 @@ describe("ChamberScene", () => {
     expect(turns("prop")).toEqual([0, 2, 4]);
     expect(turns("opp")).toEqual([1, 3, 5]);
     expect(container.querySelectorAll(".desk")).toHaveLength(2);
-    expect(container.querySelector(".desk--prop")?.textContent).toBe("PROPOSITION");
-    expect(container.querySelector(".desk--opp")?.textContent).toBe("OPPOSITION");
+    expect(container.querySelector(".desk--prop")?.textContent).toBe("");
+    expect(container.querySelector(".desk--opp")?.textContent).toBe("");
     expect(container.querySelectorAll(".adjudicator")).toHaveLength(3);
     // the old parliament benches are gone
     expect(container.querySelector(".member")).toBeNull();
