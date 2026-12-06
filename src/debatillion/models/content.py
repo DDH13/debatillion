@@ -46,6 +46,8 @@ class Answer(Base):
     prior_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # The curator's "gem": shown on the results screen for this prompt.
     is_gem: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Curator's note about the answer (a fun fact), managed from the admin console.
+    trivia: Mapped[str | None] = mapped_column(Text)
 
 
 class AnswerAlias(Base):

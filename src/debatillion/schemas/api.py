@@ -139,3 +139,91 @@ class ScheduleResult(BaseModel):
 class RescoreResult(BaseModel):
     round_id: int
     plays_rescored: int
+
+
+# --------------------------------------------------------------------------- admin console
+
+PromptStatusLiteral = Literal["draft", "approved", "retired"]
+
+
+class AdminPromptSummary(BaseModel):
+    id: int
+    text: str
+    pack_slug: str | None
+    status: PromptStatusLiteral
+    answer_count: int
+    played: bool = Field(description="Scheduled in a round or answered by a player, so it can't be deleted.")
+
+
+class AdminPromptIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    rules_note: str | None = Field(default=None, max_length=500)
+    pack_slug: str | None = None
+    status: PromptStatusLiteral = "draft"
+    min_sample: int = Field(default=30, ge=1, le=100_000)
+
+
+class AdminPromptPatch(BaseModel):
+    """Only the fields sent are changed. Send `pack_slug: null` to remove the prompt from its pack."""
+
+    text: str | None = Field(default=None, min_length=1, max_length=300)
+    rules_note: str | None = Field(default=None, max_length=500)
+    pack_slug: str | None = None
+    status: PromptStatusLiteral | None = None
+    min_sample: int | None = Field(default=None, ge=1, le=100_000)
+
+
+class AdminAnswerIn(BaseModel):
+    display_text: str = Field(min_length=1, max_length=200)
+    prior_count: int = Field(default=0, ge=0, description="The answer's score: its starting popularity count.")
+    is_gem: bool = False
+    trivia: str | None = Field(default=None, max_length=1000)
+    aliases: list[str] = Field(default_factory=list, description="Extra spellings that also match this answer.")
+
+
+class AdminAnswerPatch(BaseModel):
+    """Only the fields sent are changed. `aliases`, when sent, replaces the full list of extra aliases."""
+
+    display_text: str | None = Field(default=None, min_length=1, max_length=200)
+    prior_count: int | None = Field(default=None, ge=0)
+    is_gem: bool | None = None
+    trivia: str | None = Field(default=None, max_length=1000)
+    aliases: list[str] | None = None
+
+
+class AdminAnswerOut(BaseModel):
+    id: int
+    display_text: str
+    prior_count: int
+    is_gem: bool
+    trivia: str | None
+    aliases: list[str] = Field(description="Normalised extra aliases (the display text always matches too).")
+    played: bool
+
+
+class AdminPromptOut(BaseModel):
+    id: int
+    text: str
+    rules_note: str | None
+    pack_slug: str | None
+    status: PromptStatusLiteral
+    min_sample: int
+    played: bool
+    answers: list[AdminAnswerOut]
+
+
+class AnswerCsvRow(BaseModel):
+    line: int
+    answer: str
+    score: int
+    trivia: str | None
+    action: Literal["create", "update", "unchanged"]
+    existing: str | None = Field(default=None, description="Stored display text, when matched through an alias.")
+
+
+class AnswerCsvResult(BaseModel):
+    dry_run: bool
+    created: int
+    updated: int
+    unchanged: int
+    rows: list[AnswerCsvRow]

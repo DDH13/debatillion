@@ -26,7 +26,7 @@ The test suite drops and recreates the database named in `DEBATILLION_TEST_DATAB
 
 - **Daily rounds**: `schedule-rounds` creates future dailies from approved prompts that haven't been in a daily yet. If no daily was scheduled for today, `GET /v1/rounds/today` creates one on demand. When the content runs out, it returns 503 `no_round`.
 - **Rescore**: after a day closes, run `uv run debatillion rescore` (it rescores yesterday's daily by default). This recomputes `final_points` against the settled answer distribution. Results and the logbook show final points once they exist.
-- **Content**: content is authored in YAML (the format is documented in `src/debatillion/services/importer.py`). Importing is idempotent. Prompts are matched by text and answers by display text. Admins can also import over HTTP with `POST /v1/admin/prompts/import` and the `X-Admin-Key` header.
+- **Content**: content is authored in YAML (the format is documented in `src/debatillion/services/importer.py`). Importing is idempotent. Prompts are matched by text and answers by display text. Admins can also import over HTTP with `POST /v1/admin/prompts/import` and the `X-Admin-Key` header. The UI's `/admin` console edits prompts and answers directly and imports one prompt's answers from CSV (`answer,score,trivia`; the format is documented in `src/debatillion/services/admin_content.py`). Played prompts and answers can't be deleted: retire the prompt instead.
 
 ## API sketch (`/v1`, `Authorization: Bearer <device token>`)
 
@@ -42,3 +42,4 @@ The test suite drops and recreates the database named in `DEBATILLION_TEST_DATAB
 | `POST /plays/{id}/finish`, `GET /plays/{id}/results` | per-prompt results, top answers, gem, share text |
 | `GET /me/logbook` | streak, rounds played, average, best |
 | `POST /admin/prompts/import`, `POST /admin/rounds/schedule?days=N`, `POST /admin/rounds/{id}/rescore` | admin (`X-Admin-Key`) |
+| `GET/POST /admin/prompts`, `GET/PATCH/DELETE /admin/prompts/{id}`, `POST /admin/prompts/{id}/answers`, `PATCH/DELETE /admin/answers/{id}`, `POST /admin/prompts/{id}/answers/import?dry_run=` (CSV) | admin (`X-Admin-Key`) |

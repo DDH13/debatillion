@@ -64,7 +64,7 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 - `POST /plays/{id}/prompts/{pos}/pass`
 - `POST /plays/{id}/finish` and `GET /plays/{id}/results`: per prompt, your answer, its tier and count, the top 5 answers with their shares, and the gem; also the share text.
 - `GET /me/logbook`: streak, rounds played, average, best.
-- Admin (an `X-Admin-Key` env secret): `POST /admin/prompts/import` (YAML/JSON), `POST /admin/rounds/schedule?days=N`, `POST /admin/rounds/{id}/rescore`.
+- Admin (an `X-Admin-Key` env secret): `POST /admin/prompts/import` (YAML/JSON), `POST /admin/rounds/schedule?days=N`, `POST /admin/rounds/{id}/rescore`, plus content CRUD (`/admin/prompts`, `/admin/answers`) and per-prompt CSV answer import for the UI's admin console.
 
 ## Project layout
 ```

@@ -18,6 +18,7 @@ Format:
             aliases: [argumentum ad hominem]
             prior: 8
             gem: true
+            trivia: Named for attacking the person, not the argument   # optional
 
 Prompts are matched by text and answers by display text, so re-importing
 updates priors/aliases without deleting anything.
@@ -60,13 +61,14 @@ def parse(source: str | bytes) -> dict[str, Any]:
 
 def _answer_spec(raw: Any) -> dict[str, Any]:
     if isinstance(raw, str):
-        return {"text": raw, "aliases": [], "prior": 0, "gem": False}
+        return {"text": raw, "aliases": [], "prior": 0, "gem": False, "trivia": None}
     if isinstance(raw, dict) and raw.get("text"):
         return {
             "text": str(raw["text"]),
             "aliases": [str(a) for a in raw.get("aliases") or []],
             "prior": int(raw.get("prior", 0)),
             "gem": bool(raw.get("gem", False)),
+            "trivia": str(raw["trivia"]).strip() or None if raw.get("trivia") else None,
         }
     raise ContentImportError(f"invalid answer entry: {raw!r}")
 
@@ -144,6 +146,8 @@ async def import_content(session: AsyncSession, data: dict[str, Any]) -> ImportR
                 report.answers_created += 1
             answer.prior_count = spec["prior"]
             answer.is_gem = spec["gem"]
+            if spec["trivia"] is not None:
+                answer.trivia = spec["trivia"]
             await session.flush()
             for alias in {normalize(a) for a in [spec["text"], *spec["aliases"]]} - {""}:
                 current = existing_aliases.get(alias)
