@@ -24,7 +24,7 @@ START = datetime(2026, 3, 10, 12, 0, tzinfo=UTC)
 async def _recreate_database() -> None:
     url = make_url(TEST_URL)
     conn = await asyncpg.connect(
-        user=url.username, password=url.password, host=url.host, port=url.port or 5433, database="postgres"
+        user=url.username, password=url.password, host=url.host, port=url.port or 5434, database="postgres"
     )
     try:
         await conn.execute(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)')
