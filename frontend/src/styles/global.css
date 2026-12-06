@@ -219,34 +219,14 @@ input {
   justify-content: center;
   gap: 18px;
 }
-.debate {
-  position: relative;
-  width: min(100%, 420px);
-  padding-bottom: 1.6em;
+.loading__gavel {
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.55));
+  animation: gavel 0.9s steps(2) infinite;
+  transform-origin: 30% 80%;
 }
-.debate svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  image-rendering: pixelated;
-  border: 2px solid var(--panel-edge);
-  background: #0a0f22;
-}
-.debate__side {
-  position: absolute;
-  bottom: 0;
-  transform: translateX(-50%);
-  font-size: 0.95rem;
-  letter-spacing: 0.15em;
-  white-space: nowrap;
-}
-.debate__side--prop {
-  color: var(--cyan);
-}
-.debate__side--opp {
-  color: var(--magenta);
-}
-/* The speakers rise in turn over a 6 s round: each stands for one second, arm raised. */
+/* Home backdrop (ChamberScene). The speakers rise in turn over a 6 s round: each stands for one second, arm raised. */
 .debater {
   animation: debater-turn 6s step-end infinite;
   animation-delay: calc(var(--turn) * 1s);
@@ -517,21 +497,6 @@ input {
     rgba(5, 7, 15, 0.75) 78%,
     rgba(5, 7, 15, 0.94) 100%
   );
-}
-.member {
-  animation: murmur 3s steps(2) infinite;
-}
-@keyframes murmur {
-  0%, 70%, 100% { transform: translateY(0); }
-  80% { transform: translateY(-1px); }
-}
-.speaker__arm {
-  animation: gesture 2.4s steps(1) infinite;
-}
-@keyframes gesture {
-  0%, 60%, 100% { transform: translateY(0); }
-  65% { transform: translateY(-3px); }
-  85% { transform: translateY(-1px); }
 }
 .lamp-glow {
   animation: lamp 5s ease-in-out infinite alternate;
@@ -1070,12 +1035,12 @@ input {
 }
 
 @media (max-width: 600px) {
-  /* Portrait: keep the chamber to the lower half so the benches stay in frame. */
+  /* Portrait: show the whole room at the screen's width, so all six speakers stay in frame. */
   .scene svg {
     position: absolute;
-    top: 17%;
+    top: 24%;
     left: 0;
-    height: 50%;
+    height: auto;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
     mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
   }
