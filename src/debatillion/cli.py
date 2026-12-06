@@ -5,6 +5,7 @@ from pathlib import Path
 import typer
 from sqlalchemy import select
 
+from debatillion.config import get_settings
 from debatillion.db import dispose_engine, get_sessionmaker
 from debatillion.models import Round, RoundKind
 from debatillion.services.importer import ContentImportError, import_content, parse
@@ -12,6 +13,15 @@ from debatillion.services.rescore import rescore_round
 from debatillion.services.scheduling import schedule_daily_rounds
 
 app = typer.Typer(help="Debatillion admin commands", no_args_is_help=True)
+
+
+@app.command()
+def serve(reload: bool = typer.Option(True, help="Auto-reload on code changes")) -> None:
+    """Run the API on DEBATILLION_HOST:DEBATILLION_PORT (default 127.0.0.1:8010)."""
+    import uvicorn
+
+    settings = get_settings()
+    uvicorn.run("debatillion.main:app", host=settings.host, port=settings.port, reload=reload)
 
 
 def _run(coro):

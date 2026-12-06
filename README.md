@@ -11,7 +11,7 @@ uv sync
 uv run alembic upgrade head
 uv run debatillion import-prompts seed/prompts.yaml
 uv run debatillion schedule-rounds --days 7
-uv run uvicorn debatillion.main:app --reload    # http://localhost:8000/docs
+uv run debatillion serve    # http://localhost:8010/docs (port: DEBATILLION_PORT)
 ```
 
 ## Tests
