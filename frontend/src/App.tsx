@@ -3,6 +3,7 @@ import { CrtOverlay } from "./components/CrtOverlay";
 import { Menu } from "./components/Menu";
 import { PixelButton } from "./components/PixelButton";
 import { Title } from "./components/Title";
+import { Admin } from "./pages/admin/Admin";
 import { Archive } from "./pages/Archive";
 import { Home } from "./pages/Home";
 import { HowTo } from "./pages/HowTo";
@@ -45,6 +46,7 @@ export function App() {
         <Route path="/unlimited" element={<Unlimited />} />
         <Route path="/logbook" element={<Logbook />} />
         <Route path="/how-to-play" element={<HowTo />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <CrtOverlay />

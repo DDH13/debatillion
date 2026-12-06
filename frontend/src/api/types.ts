@@ -113,3 +113,79 @@ export interface Logbook {
   best_points: number;
   last_daily_date: string | null;
 }
+
+// ---- admin console (mirrors the Admin* models in schemas/api.py) ----
+
+export type PromptStatus = "draft" | "approved" | "retired";
+
+export interface AdminPromptSummary {
+  id: number;
+  text: string;
+  pack_slug: string | null;
+  status: PromptStatus;
+  answer_count: number;
+  /** Scheduled in a round or answered by a player: it can be retired but not deleted. */
+  played: boolean;
+}
+
+export interface AdminAnswer {
+  id: number;
+  display_text: string;
+  /** The answer's score: its starting popularity count. */
+  prior_count: number;
+  is_gem: boolean;
+  trivia: string | null;
+  /** Normalised extra aliases. The display text always matches too. */
+  aliases: string[];
+  played: boolean;
+}
+
+export interface AdminPrompt {
+  id: number;
+  text: string;
+  rules_note: string | null;
+  pack_slug: string | null;
+  status: PromptStatus;
+  min_sample: number;
+  played: boolean;
+  answers: AdminAnswer[];
+}
+
+export interface AdminPromptIn {
+  text: string;
+  rules_note?: string | null;
+  pack_slug?: string | null;
+  status?: PromptStatus;
+  min_sample?: number;
+}
+
+export interface AdminAnswerIn {
+  display_text: string;
+  prior_count?: number;
+  is_gem?: boolean;
+  trivia?: string | null;
+  aliases?: string[];
+}
+
+export interface AnswerCsvRow {
+  line: number;
+  answer: string;
+  score: number;
+  trivia: string | null;
+  action: "create" | "update" | "unchanged";
+  /** The stored display text, when the row matched an answer through one of its aliases. */
+  existing: string | null;
+}
+
+export interface AnswerCsvResult {
+  dry_run: boolean;
+  created: number;
+  updated: number;
+  unchanged: number;
+  rows: AnswerCsvRow[];
+}
+
+export interface CsvLineError {
+  line: number;
+  message: string;
+}
