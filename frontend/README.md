@@ -9,7 +9,7 @@ on a CRT. Design notes: `docs/superpowers/specs/2026-12-05-debatillion-ui-design
 
 ## Run it
 
-You need Node 18+ (`.nvmrc` pins 22) and the backend running on `http://localhost:8000`.
+You need Node 18+ (`.nvmrc` pins 22) and the backend running on `http://localhost:8010`.
 
 ```sh
 # backend (in ../debatillion)
@@ -21,7 +21,7 @@ uv run uvicorn debatillion.main:app
 
 # this app
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5183
 ```
 
 The backend has no CORS middleware, so the Vite dev server proxies `/v1` to it. Point it at
