@@ -174,6 +174,13 @@ input {
 .pbtn--yes {
   color: var(--tier-fair_point);
 }
+/* YES is the default answer: focused, it fills in so Enter is clearly going to take it. */
+.pbtn--yes:focus:not(:disabled) {
+  color: #0a0f22;
+  background: var(--tier-fair_point);
+  border-color: var(--tier-fair_point);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tier-fair_point) 55%, transparent);
+}
 .pbtn--no {
   color: var(--muted);
 }
@@ -212,12 +219,64 @@ input {
   justify-content: center;
   gap: 18px;
 }
-.loading__gavel {
-  width: 72px;
-  height: 72px;
-  filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.55));
+.debate {
+  position: relative;
+  width: min(100%, 420px);
+  padding-bottom: 1.6em;
+}
+.debate svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 2px solid var(--panel-edge);
+  background: #0a0f22;
+}
+.debate__side {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 0.95rem;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+}
+.debate__side--prop {
+  color: var(--cyan);
+}
+.debate__side--opp {
+  color: var(--magenta);
+}
+/* The speakers rise in turn over a 6 s round: each stands for one second, arm raised. */
+.debater {
+  animation: debater-turn 6s step-end infinite;
+  animation-delay: calc(var(--turn) * 1s);
+}
+.debater__arm {
+  opacity: 0;
+  animation: debater-arm 6s step-end infinite;
+  animation-delay: calc(var(--turn) * 1s);
+}
+.debate__gavel {
+  transform-box: fill-box;
+  transform-origin: 20% 100%;
   animation: gavel 0.9s steps(2) infinite;
-  transform-origin: 30% 80%;
+}
+@keyframes debater-turn {
+  0% { transform: translateY(-5px); }
+  16.66% { transform: translateY(0); }
+}
+@keyframes debater-arm {
+  0% { opacity: 1; }
+  4% { opacity: 1; transform: translateY(-1px); }
+  8% { transform: translateY(0); }
+  16.66% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .debater,
+  .debater__arm,
+  .debate__gavel {
+    animation: none;
+  }
 }
 .loading__text {
   letter-spacing: 0.3em;

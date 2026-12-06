@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type FormEvent } from "react";
+import { useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/endpoints";
 import type { PlayResults } from "../api/types";
@@ -293,6 +293,16 @@ function PlayRound({ playId }: { playId: string }) {
     if (!locked) dispatch({ type: "SUBMIT", text });
   };
 
+  // YES takes focus so Enter confirms. Typing a letter instead declines and carries on in the
+  // answer box: moving focus during keydown lets the keystroke land there.
+  const onSuggestKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const typing = (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) || e.key === "Backspace";
+    if (!typing && e.key !== "Escape") return;
+    if (e.key === "Escape") e.preventDefault();
+    inputRef.current?.focus();
+    dispatch({ type: "DECLINE" });
+  };
+
   return (
     <main className="page play">
       {bar}
@@ -331,11 +341,17 @@ function PlayRound({ playId }: { playId: string }) {
       </form>
 
       {feedback.kind === "suggestion" ? (
-        <div className="suggest" role="status">
+        <div className="suggest" role="status" onKeyDown={onSuggestKey}>
           <span>
             Did you mean <b>{feedback.suggestion}</b>?
           </span>
-          <PixelButton variant="yes" disabled={submitting || locked} onClick={() => dispatch({ type: "CONFIRM" })}>
+          <PixelButton
+            variant="yes"
+            autoFocus
+            disabled={submitting || locked}
+            onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
+            onClick={() => dispatch({ type: "CONFIRM" })}
+          >
             YES
           </PixelButton>
           <PixelButton variant="no" disabled={submitting || locked} onClick={() => dispatch({ type: "DECLINE" })}>

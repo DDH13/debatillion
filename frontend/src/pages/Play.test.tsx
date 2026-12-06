@@ -109,7 +109,9 @@ describe("Play page", () => {
     await user.clear(input);
     await user.type(input, "lincon douglas{Enter}");
     expect(await screen.findByText("Lincoln-Douglas")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "YES" }));
+    // YES is the default: Enter takes it.
+    expect(screen.getByRole("button", { name: "YES" })).toHaveFocus();
+    await user.keyboard("{Enter}");
     expect(mocked.answer).toHaveBeenLastCalledWith("play-1", 1, "lincon douglas", 9);
     expect(await screen.findByText("STRONG CASE")).toBeInTheDocument();
     expect(screen.getByText("+30 VOTES")).toBeInTheDocument();
@@ -228,6 +230,21 @@ describe("Play page", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("typing over a suggestion declines it and carries on in the answer box", async () => {
+    const user = userEvent.setup();
+    renderPlay();
+    await user.click(await screen.findByRole("button", { name: /take the floor/i }));
+    await screen.findByText("Prompt number 1");
+    mocked.answer.mockResolvedValueOnce({ status: "suggestion", seconds_remaining: 18, suggestion: "Worlds", suggestion_answer_id: 3 });
+    const input = screen.getByLabelText("Your answer");
+    await user.type(input, "wrolds{Enter}");
+    expect(await screen.findByRole("button", { name: "YES" })).toHaveFocus();
+    await user.keyboard("x");
+    expect(screen.queryByText("Worlds")).not.toBeInTheDocument();
+    expect(input).toHaveFocus();
+    expect(mocked.answer).toHaveBeenCalledTimes(1);
   });
 
   it("a pass shows its stamp and NEXT at once, with no climb", async () => {
