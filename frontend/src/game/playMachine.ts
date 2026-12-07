@@ -9,11 +9,14 @@
  */
 import { isApiError } from "../api/client";
 import type { AnswerOut, Outcome, ServedPrompt } from "../api/types";
+import { isBlocked } from "./cheekyWords";
 import type { PromptRecord, ResumeDecision } from "./progress";
 
 export type Feedback =
   | { kind: "none" }
   | { kind: "rejected"; nonce: number }
+  /** A fishing word was typed: it is never sent, and the player is told off until they dismiss it. */
+  | { kind: "scolded"; word: string; nonce: number }
   | { kind: "suggestion"; text: string; suggestion: string; answerId: number };
 
 export interface PromptOutcome {
@@ -66,6 +69,8 @@ export interface PlayState {
   known: Record<number, PromptRecord>;
   phase: Phase;
   attempt: number;
+  /** How many times this play has been told off: picks the next line, so it doesn't repeat. */
+  scolds?: number;
 }
 
 export type PlayAction =
@@ -75,6 +80,7 @@ export type PlayAction =
   | { type: "ANSWER_RESULT"; text: string; result: AnswerOut }
   | { type: "CONFIRM" }
   | { type: "DECLINE" }
+  | { type: "DISMISS" }
   | { type: "PASS" }
   | { type: "EXPIRED" }
   | { type: "PASS_RESULT"; outcome: Outcome }
@@ -177,6 +183,10 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
       if (phase.kind !== "answering" || phase.submitting || phase.passing) return state;
       const text = action.text.trim();
       if (!text) return state;
+      if (isBlocked(text)) {
+        const scolds = (state.scolds ?? 0) + 1;
+        return { ...state, scolds, phase: { ...phase, feedback: { kind: "scolded", word: text, nonce: scolds } } };
+      }
       return { ...state, phase: { ...phase, submitting: true, pendingSubmit: { text }, feedback: { kind: "none" } } };
     }
 
@@ -186,7 +196,8 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
       return { ...state, phase: { ...phase, submitting: true, pendingSubmit: { text, confirmAnswerId: answerId } } };
     }
 
-    case "DECLINE": {
+    case "DECLINE":
+    case "DISMISS": {
       if (phase.kind !== "answering") return state;
       return { ...state, phase: { ...phase, feedback: { kind: "none" } } };
     }

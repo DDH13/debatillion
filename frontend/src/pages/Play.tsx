@@ -8,6 +8,7 @@ import { Loading } from "../components/Loading";
 import { PixelButton } from "../components/PixelButton";
 import { PodiumClimb } from "../components/PodiumClimb";
 import { PodiumMeter } from "../components/PodiumMeter";
+import { TellingOff } from "../components/TellingOff";
 import { TierStamp } from "../components/TierStamp";
 import { initPlay, playReducer } from "../game/playMachine";
 import { forgetActivePlay, loadProgress, markResolved, markServing, progressTotal, resumeDecision } from "../game/progress";
@@ -148,6 +149,12 @@ function PlayRound({ playId }: { playId: string }) {
       );
     }
   }, [rejectNonce]);
+
+  // A fishing word was typed: clear the box so it isn't simply resubmitted.
+  const scoldNonce = phase.kind === "answering" && phase.feedback.kind === "scolded" ? phase.feedback.nonce : 0;
+  useEffect(() => {
+    if (scoldNonce) setText("");
+  }, [scoldNonce]);
 
   const feedbackKind = phase.kind === "answering" ? phase.feedback.kind : null;
   useEffect(() => {
@@ -312,56 +319,62 @@ function PlayRound({ playId }: { playId: string }) {
       </h2>
       <FuseBar fraction={countdown.fraction} secondsLeft={countdown.secondsLeft} urgent={countdown.urgent} />
 
-      <form
-        className={feedback.kind === "rejected" ? "answer is-rejected" : "answer"}
-        onSubmit={onSubmit}
-      >
-        <label htmlFor="answer" className="sr-only">
-          Your answer
-        </label>
-        <input
-          id="answer"
-          ref={inputRef}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={200}
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          enterKeyHint="send"
-          placeholder={locked ? "Time." : "Type an answer…"}
-          disabled={locked}
-          readOnly={submitting}
-          autoFocus
-        />
-        <PixelButton type="submit" disabled={locked || submitting || !text.trim()}>
-          ⏎
-        </PixelButton>
-      </form>
-
-      {feedback.kind === "suggestion" ? (
-        <div className="suggest" role="status" onKeyDown={onSuggestKey}>
-          <span>
-            Did you mean <b>{feedback.suggestion}</b>?
-          </span>
-          <PixelButton
-            variant="yes"
-            autoFocus
-            disabled={submitting || locked}
-            onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
-            onClick={() => dispatch({ type: "CONFIRM" })}
-          >
-            YES
-          </PixelButton>
-          <PixelButton variant="no" disabled={submitting || locked} onClick={() => dispatch({ type: "DECLINE" })}>
-            NO
-          </PixelButton>
-        </div>
+      {feedback.kind === "scolded" ? (
+        <TellingOff word={feedback.word} nonce={feedback.nonce} onDismiss={() => dispatch({ type: "DISMISS" })} />
       ) : (
-        <p className="feedback" role="status" aria-live="polite">
-          {feedback.kind === "rejected" ? "Not on the list. Keep going." : locked ? "Time. The floor yields." : " "}
-        </p>
+        <>
+          <form
+            className={feedback.kind === "rejected" ? "answer is-rejected" : "answer"}
+            onSubmit={onSubmit}
+          >
+            <label htmlFor="answer" className="sr-only">
+              Your answer
+            </label>
+            <input
+              id="answer"
+              ref={inputRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={200}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="send"
+              placeholder={locked ? "Time." : "Type an answer…"}
+              disabled={locked}
+              readOnly={submitting}
+              autoFocus
+            />
+            <PixelButton type="submit" disabled={locked || submitting || !text.trim()}>
+              ⏎
+            </PixelButton>
+          </form>
+
+          {feedback.kind === "suggestion" ? (
+            <div className="suggest" role="status" onKeyDown={onSuggestKey}>
+              <span>
+                Did you mean <b>{feedback.suggestion}</b>?
+              </span>
+              <PixelButton
+                variant="yes"
+                autoFocus
+                disabled={submitting || locked}
+                onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
+                onClick={() => dispatch({ type: "CONFIRM" })}
+              >
+                YES
+              </PixelButton>
+              <PixelButton variant="no" disabled={submitting || locked} onClick={() => dispatch({ type: "DECLINE" })}>
+                NO
+              </PixelButton>
+            </div>
+          ) : (
+            <p className="feedback" role="status" aria-live="polite">
+              {feedback.kind === "rejected" ? "Not on the list. Keep going." : locked ? "Time. The floor yields." : " "}
+            </p>
+          )}
+        </>
       )}
 
       <div className="row">

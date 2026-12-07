@@ -229,4 +229,44 @@ describe("playMachine", () => {
     const s = playReducer({ ...answering(1), phase: { kind: "finishing" } }, { type: "FINISHED" });
     expect(s.phase).toEqual({ kind: "toResults" });
   });
+
+  describe("fishing words", () => {
+    const fb = (s: PlayState) => (s.phase.kind === "answering" ? s.phase.feedback : null);
+
+    it("scolds a blocked word without sending it", () => {
+      const s = playReducer(answering(1), { type: "SUBMIT", text: "Ronos" });
+      expect(fb(s)).toEqual({ kind: "scolded", word: "Ronos", nonce: 1 });
+      expect(s.phase.kind === "answering" && s.phase.pendingSubmit).toBeNull();
+      expect(s.phase.kind === "answering" && s.phase.submitting).toBe(false);
+    });
+
+    it("keeps counting across dismissals and remembers the word typed", () => {
+      let s = playReducer(answering(1), { type: "SUBMIT", text: "Ronos" });
+      s = playReducer(s, { type: "DISMISS" });
+      s = playReducer(s, { type: "SUBMIT", text: "sonos!" });
+      expect(fb(s)).toEqual({ kind: "scolded", word: "sonos!", nonce: 2 });
+    });
+
+    it("DECLINE and DISMISS clear the scolding", () => {
+      const scolded = playReducer(answering(1), { type: "SUBMIT", text: "bonos" });
+      expect(fb(playReducer(scolded, { type: "DECLINE" }))).toEqual({ kind: "none" });
+      expect(fb(playReducer(scolded, { type: "DISMISS" }))).toEqual({ kind: "none" });
+    });
+
+    it("lets the clock run out while scolded", () => {
+      const s = playReducer(playReducer(answering(1), { type: "SUBMIT", text: "Ronos" }), { type: "EXPIRED" });
+      expect(s.phase.kind === "answering" && s.phase.passing && s.phase.expired).toBe(true);
+      expect(fb(s)).toEqual({ kind: "none" });
+    });
+
+    it("lets the player pass while scolded", () => {
+      const s = playReducer(playReducer(answering(1), { type: "SUBMIT", text: "Ronos" }), { type: "PASS" });
+      expect(s.phase.kind === "answering" && s.phase.passing).toBe(true);
+    });
+
+    it("still sends a normal answer", () => {
+      const s = playReducer(answering(1), { type: "SUBMIT", text: "Straw man" });
+      expect(s.phase.kind === "answering" && s.phase.pendingSubmit).toEqual({ text: "Straw man" });
+    });
+  });
 });

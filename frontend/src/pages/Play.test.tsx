@@ -268,4 +268,59 @@ describe("Play page", () => {
     renderPlay("play-5");
     expect(await screen.findByText(/RESULTS PAGE/)).toBeInTheDocument();
   });
+
+  it("tells off a fishing word without sending it, then carries on after APOLOGIES", async () => {
+    const user = userEvent.setup();
+    saveMeta("play-8", { promptCount: 7 });
+    renderPlay("play-8");
+    await user.click(screen.getByRole("button", { name: /take the floor/i }));
+    await screen.findByText("Prompt number 1");
+    await user.type(screen.getByLabelText("Your answer"), "Sonos{Enter}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByText(/^Sonos\? Really\?/)).toBeInTheDocument();
+    expect(mocked.answer).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Your answer")).not.toBeInTheDocument();
+    expect(screen.getByText("Prompt number 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "PASS" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "APOLOGIES" })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "APOLOGIES" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    const input = screen.getByLabelText("Your answer");
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("");
+
+    mocked.answer.mockResolvedValueOnce(accepted(30, "strong_case", "Straw man"));
+    await user.type(input, "straw man{Enter}");
+    expect(mocked.answer).toHaveBeenCalledWith("play-8", 1, "straw man", undefined);
+    expect(await screen.findByText("STRONG CASE")).toBeInTheDocument();
+  });
+
+  it("Escape dismisses the telling-off", async () => {
+    const user = userEvent.setup();
+    saveMeta("play-9", { promptCount: 7 });
+    renderPlay("play-9");
+    await user.click(screen.getByRole("button", { name: /take the floor/i }));
+    await screen.findByText("Prompt number 1");
+    await user.type(screen.getByLabelText("Your answer"), "ronos{Enter}");
+    await screen.findByRole("alertdialog");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Your answer")).toHaveFocus();
+  });
+
+  it("says back the word typed, with a new line each time", async () => {
+    const user = userEvent.setup();
+    saveMeta("play-10", { promptCount: 7 });
+    renderPlay("play-10");
+    await user.click(screen.getByRole("button", { name: /take the floor/i }));
+    await screen.findByText("Prompt number 1");
+    await user.type(screen.getByLabelText("Your answer"), "ronos{Enter}");
+    expect(await screen.findByText(/^Ronos\? Really\?/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "APOLOGIES" }));
+    await user.type(screen.getByLabelText("Your answer"), "Bonos{Enter}");
+    expect(await screen.findByText(/^Bonos\? I see what you're doing/)).toBeInTheDocument();
+    expect(screen.queryByText(/Ronos/)).not.toBeInTheDocument();
+  });
 });
