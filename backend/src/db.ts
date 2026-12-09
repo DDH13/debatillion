@@ -43,7 +43,7 @@ export const bool = (v: unknown): boolean => v === 1 || v === true;
 
 // --------------------------------------------------------------------------- row types
 
-export type RoundKind = "daily" | "pack" | "unlimited" | "archive";
+export type RoundKind = "daily";
 export type Outcome = "pending" | "answered" | "passed" | "timed_out";
 export type PromptStatus = "draft" | "approved" | "retired";
 
@@ -52,7 +52,6 @@ export interface RoundRow {
   kind: RoundKind;
   number: number | null;
   round_date: string | null;
-  pack_id: number | null;
 }
 
 export interface PlayRow {

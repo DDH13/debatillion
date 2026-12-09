@@ -466,10 +466,8 @@ export interface PlayResults {
   house: HouseStanding;
 }
 
-function roundTitle(round: RoundRow, countsForStreak: boolean, packTitle: string | null): string {
-  if (round.kind === "daily") return `Debatillion #${round.number}${countsForStreak ? "" : " (archive)"}`;
-  if (round.kind === "pack") return `Debatillion · ${packTitle || "Pack"}`;
-  return "Debatillion Unlimited";
+function roundTitle(round: RoundRow, countsForStreak: boolean): string {
+  return `Debatillion #${round.number}${countsForStreak ? "" : " (archive)"}`;
 }
 
 const share = (count: number, total: number) => (total ? pyRound(count / total, 4) : 0);
@@ -481,7 +479,7 @@ export async function playResults(ctx: Ctx, playerId: string, playId: string, to
   if (play.finished_at === null) throw new GameError(409, "not_finished", "Finish the play to see results");
 
   const results = await db.batch([
-    q(db, "SELECT r.*, pk.title AS pack_title FROM rounds r LEFT JOIN packs pk ON pk.id = r.pack_id WHERE r.id = ?", play.round_id),
+    q(db, "SELECT * FROM rounds WHERE id = ?", play.round_id),
     q(
       db,
       `SELECT rp.position, rp.prompt_id, p.text, p.rules_note, g.display_text AS gem, coalesce(ps.total, 0) AS total
@@ -523,7 +521,7 @@ export async function playResults(ctx: Ctx, playerId: string, playId: string, to
       play.round_id,
     ),
   ]);
-  const round = rows<RoundRow & { pack_title: string | null }>(results, 0)[0];
+  const round = rows<RoundRow>(results, 0)[0];
   const answers = byPosition(rows<PlayAnswerRow & { answer_text: string | null; answer_count: number }>(results, 2) as PlayAnswerRow[]);
   const top = new Map<number, TopAnswer[]>();
 
@@ -574,7 +572,7 @@ export async function playResults(ctx: Ctx, playerId: string, playId: string, to
     total_points: totalPoints,
     rescored: play.final_total_points !== null,
     prompts,
-    share_text: shareText(roundTitle(round, countsForStreak, round.pack_title), tierKeys, totalPoints, streak),
+    share_text: shareText(roundTitle(round, countsForStreak), tierKeys, totalPoints, streak),
     streak,
     house: houseStanding(rows<{ t: number; n: number }>(results, 6), totalPoints, prompts.length),
   };

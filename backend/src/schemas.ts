@@ -22,16 +22,14 @@ export const AnswerIn = z.object({
 export const AdminPromptIn = z.object({
   text: str(1, 300),
   rules_note: optNull(str(0, 500)),
-  pack_slug: optNull(z.string()),
   status: z.optional(z.enum(PROMPT_STATUSES)),
   min_sample: z.optional(intBetween(1, 100_000)),
 });
 
-/** Only the fields sent are changed. Send `pack_slug: null` to remove the prompt from its pack. */
+/** Only the fields sent are changed. */
 export const AdminPromptPatch = z.object({
   text: optNull(str(1, 300)),
   rules_note: optNull(str(0, 500)),
-  pack_slug: optNull(z.string()),
   status: optNull(z.enum(PROMPT_STATUSES)),
   min_sample: optNull(intBetween(1, 100_000)),
 });

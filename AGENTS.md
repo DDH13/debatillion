@@ -69,9 +69,10 @@ works for adding packages.
 - **Matching:** `normalize()` must be used for both imported aliases and player input. Any change
   to it means existing aliases must be re-imported. Fuzzy matches are only ever *suggestions*;
   a confirm is accepted only if the typed text still maps to that answer id.
-- **Streaks:** only a play of today's daily (`counts_for_streak`) changes the streak. Archive,
-  pack and unlimited plays never do.
-- **Fresh dailies:** pack and unlimited rounds must never use prompts from today's or a future daily.
+- **Streaks:** only a play of today's daily (`counts_for_streak`) changes the streak. Archive
+  plays never do.
+- **Modes:** dailies and archive plays of past dailies only. Packs and Unlimited were removed
+  (and `0001_initial.sql` was rewritten once, with the databases reset, to drop them).
 - **Share text:** it never contains answers.
 - **Theming:** the mechanics follow Krillion, but names and copy are Debatillion's own (Rounds,
   tiers from Stock Argument to Silver Bullet). Don't bring in Krillion's ocean terminology.

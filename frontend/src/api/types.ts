@@ -7,10 +7,9 @@ export interface PlayerCreated {
 
 export interface RoundOut {
   id: number;
-  kind: "daily" | "pack" | "unlimited" | string;
+  kind: "daily" | string;
   number: number | null;
   round_date: string | null;
-  pack_slug?: string | null;
   prompt_count: number;
   played: boolean;
   play_id?: string | null;
@@ -22,14 +21,6 @@ export interface ArchivePage {
   page_size: number;
   total: number;
   items: RoundOut[];
-}
-
-export interface PackOut {
-  slug: string;
-  title: string;
-  description: string | null;
-  /** The pack's total approved prompts, not the length of a round. */
-  prompt_count: number;
 }
 
 export interface PlayStarted {
@@ -128,7 +119,6 @@ export type PromptStatus = "draft" | "approved" | "retired";
 export interface AdminPromptSummary {
   id: number;
   text: string;
-  pack_slug: string | null;
   status: PromptStatus;
   answer_count: number;
   /** Scheduled in a round or answered by a player: it can be retired but not deleted. */
@@ -151,7 +141,6 @@ export interface AdminPrompt {
   id: number;
   text: string;
   rules_note: string | null;
-  pack_slug: string | null;
   status: PromptStatus;
   min_sample: number;
   played: boolean;
@@ -161,7 +150,6 @@ export interface AdminPrompt {
 export interface AdminPromptIn {
   text: string;
   rules_note?: string | null;
-  pack_slug?: string | null;
   status?: PromptStatus;
   min_sample?: number;
 }

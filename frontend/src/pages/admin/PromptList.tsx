@@ -1,22 +1,20 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api/admin";
-import type { AdminPromptSummary, PackOut, PromptStatus } from "../../api/types";
+import type { AdminPromptSummary, PromptStatus } from "../../api/types";
 import { PixelButton } from "../../components/PixelButton";
 import { useFail } from "./context";
 
 interface Props {
   selected: string | null;
   version: number;
-  packs: PackOut[];
   onSelect: (id: number | "new") => void;
 }
 
-export function PromptList({ selected, version, packs, onSelect }: Props) {
+export function PromptList({ selected, version, onSelect }: Props) {
   const fail = useFail();
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<PromptStatus | "">("");
-  const [pack, setPack] = useState("");
   const [rows, setRows] = useState<AdminPromptSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,14 +26,14 @@ export function PromptList({ selected, version, packs, onSelect }: Props) {
   useEffect(() => {
     let live = true;
     setError(null);
-    adminApi.prompts({ q: query, status, pack }).then(
+    adminApi.prompts({ q: query, status }).then(
       (r) => live && setRows(r),
       (e) => live && setError(fail(e)),
     );
     return () => {
       live = false;
     };
-  }, [query, status, pack, version, fail]);
+  }, [query, status, version, fail]);
 
   return (
     <aside className="panel admin__side" aria-label="Prompts">
@@ -65,14 +63,6 @@ export function PromptList({ selected, version, packs, onSelect }: Props) {
           <option value="draft">Draft</option>
           <option value="retired">Retired</option>
         </select>
-        <select className="admin__input" aria-label="Pack filter" value={pack} onChange={(e) => setPack(e.target.value)}>
-          <option value="">Any pack</option>
-          {packs.map((p) => (
-            <option key={p.slug} value={p.slug}>
-              {p.title}
-            </option>
-          ))}
-        </select>
       </div>
       {error && (
         <p className="admin__error" role="alert">
@@ -94,7 +84,6 @@ export function PromptList({ selected, version, packs, onSelect }: Props) {
                 <span className="admin__prompt-text">{r.text}</span>
                 <span className="admin__prompt-meta">
                   <span className={`tag tag--${r.status}`}>{r.status}</span>
-                  {r.pack_slug && <span>{r.pack_slug}</span>}
                   <span>{r.answer_count} answers</span>
                 </span>
               </button>

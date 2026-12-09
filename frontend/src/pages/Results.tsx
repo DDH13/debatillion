@@ -134,8 +134,7 @@ export function Results() {
     }
   };
 
-  const label =
-    r.round.kind === "daily" ? `ROUND #${r.round.number}` : r.round.kind === "pack" ? "PACK ROUND" : "UNLIMITED ROUND";
+  const label = `ROUND #${r.round.number}`;
 
   return (
     <main className="page">
@@ -191,7 +190,7 @@ export function Results() {
         </PixelButton>
       </div>
       <p className="muted" style={{ textAlign: "center", fontSize: "1rem" }}>
-        <Link to="/packs">Try a pack</Link> while the house votes.
+        <Link to="/archive">Play an earlier round</Link> while the house votes.
       </p>
     </main>
   );

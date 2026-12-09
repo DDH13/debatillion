@@ -29,7 +29,6 @@ export type ResumeDecision =
   | { action: "finish" };
 
 const key = (playId: string) => `debatillion.play.${playId}`;
-const ACTIVE_KEY = "debatillion.activePlay";
 
 function read<T>(k: string): T | null {
   try {
@@ -93,23 +92,4 @@ export function resumeDecision(p: PlayProgress | null, promptCount: number | und
   if (p.served > p.resolved) return { action: "serve", position: p.served };
   if (promptCount !== undefined && p.resolved >= promptCount) return { action: "finish" };
   return { action: "ready", position: p.resolved + 1, skipResolved: false };
-}
-
-// --- the most recent pack / unlimited play (no endpoint lists plays) --------------------------
-
-export interface ActivePlay {
-  playId: string;
-  title: string;
-}
-
-export function rememberActivePlay(a: ActivePlay) {
-  write(ACTIVE_KEY, a);
-}
-
-export function activePlay(): ActivePlay | null {
-  return read<ActivePlay>(ACTIVE_KEY);
-}
-
-export function forgetActivePlay(playId: string) {
-  if (activePlay()?.playId === playId) localStorage.removeItem(ACTIVE_KEY);
 }

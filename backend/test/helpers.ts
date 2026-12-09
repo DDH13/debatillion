@@ -17,7 +17,6 @@ const TABLES = [
   "answer_aliases",
   "answers",
   "prompts",
-  "packs",
   "player_stats",
   "players",
 ];
@@ -85,12 +84,10 @@ export const FALLACIES = [
 
 /** Twenty-two interchangeable prompts with the same answers, so tests don't care which prompt is served. */
 export const TEST_CONTENT = {
-  packs: [{ slug: "duo", title: "Duo Pack" }],
   prompts: [
     ...Array.from({ length: 22 }, (_, i) => ({
       text: `Test prompt ${i + 1}`,
       rules: "test",
-      pack: i + 1 <= 2 ? "duo" : null,
       answers: FALLACIES,
     })),
     { text: "Draft prompt", status: "draft", answers: FALLACIES },

@@ -17,7 +17,7 @@ describe("admin api", () => {
 
   it("sends the admin key and never the player token", async () => {
     fetchMock.mockResolvedValueOnce(json(200, []));
-    await adminApi.prompts({ status: "draft", q: "fallacy", pack: "" });
+    await adminApi.prompts({ status: "draft", q: "fallacy" });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/v1/admin/prompts?status=draft&q=fallacy");
     expect(init.headers["X-Admin-Key"]).toBe("sekrit");
@@ -58,14 +58,5 @@ describe("admin api", () => {
     );
     const err = await adminApi.updateAnswer(1, { prior_count: -1 }).catch((e) => e);
     expect(err.detail).toBe("prior_count: Input should be greater than or equal to 0");
-  });
-
-  it("fetches packs without any credentials", async () => {
-    fetchMock.mockResolvedValueOnce(json(200, []));
-    await adminApi.packs();
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("/v1/packs");
-    expect(init.headers.Authorization).toBeUndefined();
-    expect(init.headers["X-Admin-Key"]).toBeUndefined();
   });
 });

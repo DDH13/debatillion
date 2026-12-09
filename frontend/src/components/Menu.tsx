@@ -3,8 +3,6 @@ import { NavLink, useLocation } from "react-router-dom";
 
 const LINKS = [
   { to: "/", label: "Today's round" },
-  { to: "/unlimited", label: "Unlimited ∞" },
-  { to: "/packs", label: "Packs" },
   { to: "/archive", label: "Archive ⟲" },
   { to: "/logbook", label: "Logbook" },
   { to: "/how-to-play", label: "How to play" },

@@ -1,4 +1,4 @@
-/** Creating and describing rounds: scheduled dailies and on-demand pack/unlimited rounds. */
+/** Creating and describing rounds: the scheduled dailies. */
 import { addDays } from "./clock";
 import { GameError, notFound } from "./errors";
 import { all, isUniqueViolation, jsonList, one, q, type RoundKind, type RoundRow } from "../db";
@@ -13,7 +13,6 @@ export interface RoundOut {
   kind: RoundKind;
   number: number | null;
   round_date: string | null;
-  pack_slug: string | null;
   prompt_count: number;
   played: boolean;
   play_id: string | null;
@@ -25,7 +24,6 @@ interface RoundOutRow {
   kind: RoundKind;
   number: number | null;
   round_date: string | null;
-  pack_slug: string | null;
   prompt_count: number;
   play_id: string | null;
   play_finished_at: string | null;
@@ -33,11 +31,10 @@ interface RoundOutRow {
 
 /** `?1` is the player whose play the "played" flags describe. Append WHERE/ORDER clauses. */
 export const ROUND_OUT_SELECT = `
-  SELECT r.id, r.kind, r.number, r.round_date, pk.slug AS pack_slug,
+  SELECT r.id, r.kind, r.number, r.round_date,
          (SELECT count(*) FROM round_prompts rp WHERE rp.round_id = r.id) AS prompt_count,
          pl.id AS play_id, pl.finished_at AS play_finished_at
     FROM rounds r
-    LEFT JOIN packs pk ON pk.id = r.pack_id
     LEFT JOIN plays pl ON pl.round_id = r.id AND pl.player_id = ?1`;
 
 export function toRoundOut(row: RoundOutRow): RoundOut {
@@ -46,7 +43,6 @@ export function toRoundOut(row: RoundOutRow): RoundOut {
     kind: row.kind,
     number: row.number,
     round_date: row.round_date,
-    pack_slug: row.pack_slug,
     prompt_count: row.prompt_count,
     played: row.play_id !== null,
     play_id: row.play_id,
@@ -164,66 +160,4 @@ export async function scheduleDailyRounds(
     }
   }
   return { created, warning: null };
-}
-
-/**
- * A personal round of up to 7 approved prompts, unseen by the player where possible,
- * plus the player's play of it, written atomically.
- *
- * Prompts in today's or a future daily are never used, so dailies stay fresh.
- */
-export async function createAdhocRoundAndPlay(
-  db: D1Database,
-  playerId: string,
-  today: string,
-  kind: "pack" | "unlimited",
-  packId: number | null,
-  startedAt: string,
-): Promise<{ roundId: number; playId: string }> {
-  const base = `
-    SELECT id FROM prompts
-     WHERE status = 'approved'
-       AND id NOT IN (SELECT rp.prompt_id FROM round_prompts rp JOIN rounds r ON r.id = rp.round_id
-                       WHERE r.kind = 'daily' AND r.round_date >= ?1)
-       AND (?2 IS NULL OR pack_id = ?2)`;
-  const chosen = (
-    await all<{ id: number }>(
-      db,
-      `${base}
-         AND id NOT IN (SELECT rp.prompt_id FROM round_prompts rp JOIN plays pl ON pl.round_id = rp.round_id
-                         WHERE pl.player_id = ?3)
-       ORDER BY random() LIMIT ?4`,
-      today,
-      packId,
-      playerId,
-      ROUND_SIZE,
-    )
-  ).map((r) => r.id);
-  if (chosen.length < ROUND_SIZE) {
-    const refill = await all<{ id: number }>(
-      db,
-      `${base} AND id NOT IN (SELECT value FROM json_each(?3)) ORDER BY random() LIMIT ?4`,
-      today,
-      packId,
-      jsonList(chosen),
-      ROUND_SIZE - chosen.length,
-    );
-    chosen.push(...refill.map((r) => r.id));
-  }
-  if (chosen.length === 0) throw new GameError(404, "no_prompts", "No prompts are available for this mode yet");
-
-  const playId = crypto.randomUUID();
-  const [inserted] = await db.batch([
-    q(db, "INSERT INTO rounds (kind, pack_id) VALUES (?, ?)", kind, packId),
-    insertRoundPrompts(db, NEW_ROUND, chosen),
-    q(
-      db,
-      `INSERT INTO plays (id, player_id, round_id, counts_for_streak, started_at)
-       VALUES (?, ?, ${NEW_ROUND}, 0, ?)`,
-      playId,
-      playerId,
-      startedAt,
-    ),
-  ]);
-  return { roundId: inserted.meta.last_row_id, playId };
 }

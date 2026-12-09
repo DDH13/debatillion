@@ -6,7 +6,6 @@ import type {
   AdminPromptIn,
   AdminPromptSummary,
   AnswerCsvResult,
-  PackOut,
   PromptStatus,
 } from "./types";
 
@@ -73,7 +72,6 @@ async function adminError(res: Response): Promise<ApiError> {
 
 export interface PromptFilter {
   status?: PromptStatus | "";
-  pack?: string;
   q?: string;
 }
 
@@ -85,12 +83,6 @@ function query(filter: PromptFilter): string {
 }
 
 export const adminApi = {
-  /** Public endpoint, fetched without a player token so the console never creates a player. */
-  packs: async () => {
-    const res = await fetch(`${API_BASE}/packs`, { headers: { Accept: "application/json" } });
-    if (!res.ok) throw await parseError(res);
-    return (await res.json()) as PackOut[];
-  },
   prompts: (filter: PromptFilter = {}) => adminRequest<AdminPromptSummary[]>("GET", `/prompts${query(filter)}`),
   prompt: (id: number) => adminRequest<AdminPrompt>("GET", `/prompts/${id}`),
   createPrompt: (data: AdminPromptIn) => adminRequest<AdminPrompt>("POST", "/prompts", { json: data }),

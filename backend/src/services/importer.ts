@@ -3,14 +3,9 @@
  *
  * Format:
  *
- *     packs:
- *       - slug: fallacies
- *         title: Fallacies & Rhetoric
- *         description: ...
  *     prompts:
  *       - text: Name a logical fallacy
  *         rules: Latin or English names accepted
- *         pack: fallacies           # optional
  *         status: approved          # draft | approved | retired (default approved)
  *         min_sample: 30            # optional
  *         short_names: true         # optional, for answers that are names (see deriveShortNames)
@@ -27,14 +22,13 @@
  * like PyYAML, so quote display text such as `yes`, `no` or `on`.
  */
 import { parse as parseYaml } from "yaml";
-import { all, jsonList, q } from "../db";
+import { jsonList, q } from "../db";
 import { pyRepr, pyStr } from "./errors";
 import { normalize } from "./normalize";
 
 export class ContentImportError extends Error {}
 
 export interface ImportReport {
-  packs: number;
   prompts_created: number;
   prompts_updated: number;
   answers_created: number;
@@ -51,7 +45,7 @@ export function parseContent(source: string): Doc {
   } catch (err) {
     throw new ContentImportError(`invalid YAML/JSON: ${(err as Error).message}`);
   }
-  if (!isMapping(data)) throw new ContentImportError("document must be a mapping with 'packs' and/or 'prompts'");
+  if (!isMapping(data)) throw new ContentImportError("document must be a mapping with 'prompts'");
   return data;
 }
 
@@ -130,7 +124,6 @@ function deriveShortNames(specs: AnswerSpec[], explicit: ReadonlySet<string>): v
 /** Validate everything first, then write it all in one atomic batch. */
 export async function importContent(db: D1Database, data: Doc): Promise<ImportReport> {
   const report: ImportReport = {
-    packs: 0,
     prompts_created: 0,
     prompts_updated: 0,
     answers_created: 0,
@@ -138,23 +131,10 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
     warnings: [],
   };
 
-  const knownPacks = new Set((await all<{ slug: string }>(db, "SELECT slug FROM packs")).map((p) => p.slug));
-  const packRows: { slug: string; title: string; description: unknown }[] = [];
-  for (const raw of list(data.packs)) {
-    if (!isMapping(raw) || !raw.slug || !raw.title) {
-      throw new ContentImportError(`pack needs slug and title: ${pyRepr(raw)}`);
-    }
-    const slug = pyStr(raw.slug);
-    packRows.push({ slug, title: pyStr(raw.title), description: raw.description ?? null });
-    knownPacks.add(slug);
-    report.packs += 1;
-  }
-
   // Validate prompts, then load what already exists for them.
   const prompts: {
     text: string;
     rules: unknown;
-    pack: string | null;
     status: string;
     minSample: number;
     shortNames: boolean;
@@ -185,13 +165,11 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
     const shortNames = Boolean(r.short_names ?? false);
     if (shortNames) deriveShortNames(specs, new Set(owner.keys()));
 
-    const pack = r.pack ? pyStr(r.pack) : null;
-    if (pack && !knownPacks.has(pack)) throw new ContentImportError(`${pyRepr(text)}: unknown pack ${pyRepr(pack)}`);
     const status = r.status === undefined ? "approved" : r.status;
     if (typeof status !== "string" || !STATUSES.has(status)) {
       throw new ContentImportError(`${pyRepr(text)}: invalid status ${pyRepr(r.status)}`);
     }
-    prompts.push({ text, rules: r.rules ?? null, pack, status, minSample: toInt(r.min_sample ?? 30, text), shortNames, specs });
+    prompts.push({ text, rules: r.rules ?? null, status, minSample: toInt(r.min_sample ?? 30, text), shortNames, specs });
   }
 
   const texts = [...new Set(prompts.map((p) => p.text))];
@@ -237,7 +215,6 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
       status: p.status,
       min_sample: p.minSample,
       short_names: p.shortNames ? 1 : 0,
-      pack: p.pack,
     });
     if (!aliasOwner.has(p.text)) aliasOwner.set(p.text, new Map());
     const owners = aliasOwner.get(p.text)!;
@@ -263,24 +240,17 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
     }
   }
 
-  // Set-based upserts keyed by the natural keys (pack slug, prompt text, answer display
-  // text), so a whole import is four statements in one transaction.
+  // Set-based upserts keyed by the natural keys (prompt text, answer display text), so a
+  // whole import is three statements in one transaction.
   await db.batch([
     q(
       db,
-      `INSERT INTO packs (slug, title, description)
-       SELECT j.value ->> 'slug', j.value ->> 'title', j.value ->> 'description' FROM json_each(?) j WHERE true
-       ON CONFLICT (slug) DO UPDATE SET title = excluded.title, description = excluded.description`,
-      jsonList(packRows),
-    ),
-    q(
-      db,
-      `INSERT INTO prompts (text, rules_note, status, min_sample, short_names, pack_id)
+      `INSERT INTO prompts (text, rules_note, status, min_sample, short_names)
        SELECT j.value ->> 'text', j.value ->> 'rules', j.value ->> 'status', j.value ->> 'min_sample',
-              j.value ->> 'short_names', (SELECT id FROM packs WHERE slug = j.value ->> 'pack')
+              j.value ->> 'short_names'
          FROM json_each(?) j WHERE true
        ON CONFLICT (text) DO UPDATE SET rules_note = excluded.rules_note, status = excluded.status,
-              min_sample = excluded.min_sample, short_names = excluded.short_names, pack_id = excluded.pack_id`,
+              min_sample = excluded.min_sample, short_names = excluded.short_names`,
       jsonList(promptRows),
     ),
     q(

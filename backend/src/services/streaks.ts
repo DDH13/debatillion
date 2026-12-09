@@ -9,7 +9,7 @@ export interface StreakState {
 
 /**
  * The streak after a daily play (counts_for_streak) finishes, or null when it doesn't change.
- * Only today's daily ever calls this; archive, pack and unlimited plays never do.
+ * Only today's daily ever calls this; archive plays never do.
  */
 export function applyDailyFinish(stats: StreakState, roundDate: string): StreakState | null {
   const last = stats.last_daily_date;

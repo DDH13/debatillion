@@ -52,7 +52,6 @@ admin.get("/prompts", async (c) => {
   }
   const rows = await content.listPrompts(c.get("ctx").db, {
     status: status as content.PromptSummary["status"] | undefined,
-    pack: c.req.query("pack"),
     q,
   });
   return c.json(rows);

@@ -53,7 +53,6 @@ implementation.
 | `POST /players` | create an anonymous player; returns the token once |
 | `GET /rounds/today`, `GET /rounds/{number}`, `GET /archive?page=` | round metadata + whether you've played it |
 | `POST /rounds/{id}/plays` | start a daily (today: counts for streak) or archive play |
-| `POST /packs/{slug}/plays`, `POST /unlimited/plays`, `GET /packs` | personal rounds |
 | `POST /plays/{id}/prompts/{pos}/serve` | reveal prompt, start its 25 s server clock |
 | `POST /plays/{id}/prompts/{pos}/answer` `{text, confirm_answer_id?}` | `accepted` / `suggestion` / `rejected` / `timed_out` |
 | `POST /plays/{id}/prompts/{pos}/pass` | |

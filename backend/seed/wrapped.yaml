@@ -3,14 +3,8 @@
 # 100-point answers start at 0. 15-point answers rank just below the 10s.
 # Import: npm run seed -- --file backend/seed/wrapped.yaml --schedule 0
 
-packs:
-  - slug: sl-debate-wrapped
-    title: Sri Lankan Debate Wrapped
-    description: WSDC, the national team and the Sri Lankan schools circuit.
-
 prompts:
   - text: "Name a country that has broken at WSDC since 2017"
-    pack: sl-debate-wrapped
     answers:
       - {"text": "Canada", "prior": 60}
       - {"text": "India", "prior": 60}
@@ -65,7 +59,6 @@ prompts:
       - {"text": "Peru", "prior": 2}
 
   - text: "Name a country Sri Lanka has faced at WSDC since 2020"
-    pack: sl-debate-wrapped
     answers:
       - {"text": "Canada", "prior": 50}
       - {"text": "China", "prior": 50}
@@ -100,7 +93,6 @@ prompts:
       - {"text": "Swing", "prior": 45}
 
   - text: "Name a WSDC motion theme"
-    pack: sl-debate-wrapped
     rules: "Broad themes, e.g. Economics"
     answers:
       - {"text": "Aging/Elderly Care", "prior": 8}
@@ -195,7 +187,6 @@ prompts:
       - {"text": "Pets", "prior": 0}
 
   - text: "Name a debater who has won a Best Speaker award on the Sri Lankan school circuit since 2017"
-    pack: sl-debate-wrapped
     short_names: true
     answers:
       - {"text": "Shalem", "prior": 84, "aliases": ["Shalem Sumanthiran"]}
@@ -254,7 +245,6 @@ prompts:
       - {"text": "Rehan Anandakumar", "prior": 0}
 
   - text: "Name a piece of WSDC debate lingo"
-    pack: sl-debate-wrapped
     rules: "e.g. Proposition, Argument"
     answers:
       - {"text": "Motion", "prior": 5}
@@ -304,7 +294,6 @@ prompts:
       - {"text": "Burden of Proof", "prior": 3}
 
   - text: "Name a member of the Sri Lankan national debate team"
-    pack: sl-debate-wrapped
     short_names: true
     answers:
       - {"text": "Chanidu Ratnayake", "prior": 99}
@@ -373,7 +362,6 @@ prompts:
       - {"text": "Debbie Phillips", "prior": 3}
 
   - text: "Name a school that has broken at a Sri Lankan schools tournament"
-    pack: sl-debate-wrapped
     short_names: true
     answers:
       - {"text": "Ananda College", "prior": 30}
@@ -415,7 +403,6 @@ prompts:
       - {"text": "Isipathana College", "prior": 2}
 
   - text: "Name any logical fallacy"
-    pack: sl-debate-wrapped
     rules: "Formal or informal; Latin or English names"
     answers:
       - {"text": "Strawman", "prior": 118, "aliases": ["Straw man", "Straw man fallacy"]}
@@ -792,7 +779,6 @@ prompts:
       - {"text": "Cole's law fallacy", "prior": 0}
 
   - text: "Name a Sri Lankan national team or development squad coach"
-    pack: sl-debate-wrapped
     short_names: true
     answers:
       - {"text": "Shalem Sumanthiran", "prior": 84}

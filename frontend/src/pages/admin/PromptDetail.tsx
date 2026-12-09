@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "../../api/admin";
 import { isApiError } from "../../api/client";
-import type { AdminAnswer, AdminPrompt, AdminPromptIn, PackOut } from "../../api/types";
+import type { AdminAnswer, AdminPrompt, AdminPromptIn } from "../../api/types";
 import { Loading } from "../../components/Loading";
 import { PixelButton } from "../../components/PixelButton";
 import { AnswerTable } from "./AnswerTable";
@@ -10,11 +10,9 @@ import { useFail } from "./context";
 import { EMPTY_PROMPT, PromptForm } from "./PromptForm";
 
 export function NewPrompt({
-  packs,
   onCreated,
   onCancel,
 }: {
-  packs: PackOut[];
   onCreated: (id: number) => void;
   onCancel: () => void;
 }) {
@@ -43,7 +41,7 @@ export function NewPrompt({
           {error}
         </p>
       )}
-      <PromptForm initial={EMPTY_PROMPT} packs={packs} busy={busy} submitLabel="CREATE" onSubmit={create}>
+      <PromptForm initial={EMPTY_PROMPT} busy={busy} submitLabel="CREATE" onSubmit={create}>
         <PixelButton variant="ghost" onClick={onCancel}>
           CANCEL
         </PixelButton>
@@ -54,13 +52,12 @@ export function NewPrompt({
 
 interface Props {
   id: number;
-  packs: PackOut[];
   /** The prompt or its answers changed: refresh the list. */
   onChanged: () => void;
   onDeleted: () => void;
 }
 
-export function PromptDetail({ id, packs, onChanged, onDeleted }: Props) {
+export function PromptDetail({ id, onChanged, onDeleted }: Props) {
   const fail = useFail();
   const [prompt, setPrompt] = useState<AdminPrompt | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -162,7 +159,7 @@ export function PromptDetail({ id, packs, onChanged, onDeleted }: Props) {
             {notice}
           </p>
         )}
-        <PromptForm key={formKey} initial={prompt} packs={packs} busy={busy} submitLabel="SAVE" onSubmit={save}>
+        <PromptForm key={formKey} initial={prompt} busy={busy} submitLabel="SAVE" onSubmit={save}>
           {prompt.status !== "retired" && (
             <PixelButton variant="ghost" disabled={busy} onClick={() => save({ status: "retired" })}>
               RETIRE

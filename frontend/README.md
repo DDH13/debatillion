@@ -38,7 +38,7 @@ the API from one origin, so no CORS is needed.
   unserved position starts its clock and there's no read-only play view, the device records how
   far it got in `debatillion.play.<playId>` (`served` before each serve call, `resolved` after
   each outcome). On reload it re-serves only a prompt it had already opened.
-- **Round length** comes from the round (`prompt_count`), not a fixed seven: packs can be shorter.
+- **Round length** comes from the round (`prompt_count`), not a fixed seven.
 - **Share text** is the backend's `share_text` (squares and points, never answers) plus the site URL.
 
 ## Layout
@@ -47,6 +47,6 @@ the API from one origin, so no CORS is needed.
 src/api/        typed fetch client, endpoint functions, response types
 src/game/       tiers, play reducer, resume progress, countdown, start-play hook
 src/components/ chamber scene, CRT overlay, fuse, podium meter, stamp, grid, menu…
-src/pages/      Home, Play, Results, Archive, Packs, Logbook, How to play, Unlimited
+src/pages/      Home, Play, Results, Archive, Logbook, How to play, Admin
 src/styles/     tokens, CRT layer, global styles
 ```

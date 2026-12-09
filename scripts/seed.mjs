@@ -52,16 +52,15 @@ async function call(path, body) {
 const doc = parse(readFileSync(values.file, "utf8"), { version: "1.1", uniqueKeys: false });
 const prompts = doc.prompts ?? [];
 const size = Math.max(1, Number(values.chunk));
-const totals = { packs: 0, prompts_created: 0, prompts_updated: 0, answers_created: 0, aliases_created: 0 };
+const totals = { prompts_created: 0, prompts_updated: 0, answers_created: 0, aliases_created: 0 };
 const warnings = [];
 for (let i = 0; i === 0 || i < prompts.length; i += size) {
-  const part = { prompts: prompts.slice(i, i + size), ...(i === 0 ? { packs: doc.packs ?? [] } : {}) };
-  const report = await call("/prompts/import", part);
+  const report = await call("/prompts/import", { prompts: prompts.slice(i, i + size) });
   for (const k of Object.keys(totals)) totals[k] += report[k];
   warnings.push(...report.warnings);
 }
 console.log(
-  `packs: ${totals.packs}  prompts: +${totals.prompts_created} / ~${totals.prompts_updated}  ` +
+  `prompts: +${totals.prompts_created} / ~${totals.prompts_updated}  ` +
     `answers: +${totals.answers_created}  aliases: +${totals.aliases_created}`,
 );
 for (const w of warnings) console.warn(`warning: ${w}`);

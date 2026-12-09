@@ -12,7 +12,7 @@ import { AscentScene } from "../components/AscentScene";
 import { TellingOff } from "../components/TellingOff";
 import { TierStamp } from "../components/TierStamp";
 import { initPlay, playReducer } from "../game/playMachine";
-import { forgetActivePlay, loadProgress, markResolved, markServing, progressTotal, resumeDecision } from "../game/progress";
+import { loadProgress, markResolved, markServing, progressTotal, resumeDecision } from "../game/progress";
 import { tickedPoints, tierIndex } from "../game/reveal";
 import { maxPoints } from "../game/tiers";
 import { ascentProgress } from "../game/ascent";
@@ -109,7 +109,6 @@ function PlayRound({ playId }: { playId: string }) {
       (results) => {
         if (!live) return;
         finalResults.current = results;
-        forgetActivePlay(playId);
         dispatch({ type: "FINISHED" });
       },
       (error) => live && dispatch({ type: "ERROR", error }),
@@ -120,12 +119,7 @@ function PlayRound({ playId }: { playId: string }) {
   }, [finishing, attempt, playId]);
 
   useEffect(() => {
-    if (phase.kind === "gone") forgetActivePlay(playId);
-  }, [phase.kind, playId]);
-
-  useEffect(() => {
     if (phase.kind !== "toResults") return;
-    forgetActivePlay(playId);
     navigate(`/results/${playId}`, { replace: true, state: finalResults.current ? { results: finalResults.current } : undefined });
   }, [phase.kind, playId, navigate]);
 

@@ -1,4 +1,4 @@
-/** Player-facing routes: players, rounds, archive, packs, plays, logbook. */
+/** Player-facing routes: players, rounds, archive, plays, logbook. */
 import { Hono } from "hono";
 import { one } from "../db";
 import { AnswerIn, PlayerCreate } from "../schemas";
@@ -6,7 +6,7 @@ import { gameDay } from "../services/clock";
 import { notFound, pyRound } from "../services/errors";
 import * as gameplay from "../services/gameplay";
 import { createPlayer } from "../services/players";
-import { createAdhocRoundAndPlay, ensureDailyRound, roundOut, roundsOut } from "../services/rounds";
+import { ensureDailyRound, roundOut, roundsOut } from "../services/rounds";
 import { displayedStreak } from "../services/streaks";
 import type { PlayerStatsRow } from "../db";
 import { intParam, intQuery, jsonBody, requirePlayer, uuidParam, type AppEnv, type C } from "./util";
@@ -74,43 +74,6 @@ game.post("/rounds/:round_id/plays", requirePlayer, async (c) => {
     201,
   );
 });
-
-// --------------------------------------------------------------------------- packs & unlimited
-
-game.get("/packs", async (c) => {
-  const { results } = await c
-    .get("ctx")
-    .db.prepare(
-      `SELECT pk.slug, pk.title, pk.description, count(p.id) AS prompt_count
-         FROM packs pk LEFT JOIN prompts p ON p.pack_id = pk.id AND p.status = 'approved'
-        GROUP BY pk.id
-        ORDER BY pk.title COLLATE NOCASE, pk.title`,
-    )
-    .all();
-  return c.json(results);
-});
-
-async function startAdhoc(c: C, kind: "pack" | "unlimited", packId: number | null) {
-  const { db, clock } = c.get("ctx");
-  const playerId = c.get("playerId");
-  const { roundId, playId } = await createAdhocRoundAndPlay(
-    db,
-    playerId,
-    gameDay(clock),
-    kind,
-    packId,
-    clock.now().toISOString(),
-  );
-  return c.json({ play_id: playId, round: await roundOut(db, roundId, playerId), counts_for_streak: false }, 201);
-}
-
-game.post("/packs/:slug/plays", requirePlayer, async (c) => {
-  const pack = await one<{ id: number }>(c.get("ctx").db, "SELECT id FROM packs WHERE slug = ?", c.req.param("slug"));
-  if (!pack) throw notFound("Pack");
-  return startAdhoc(c, "pack", pack.id);
-});
-
-game.post("/unlimited/plays", requirePlayer, (c) => startAdhoc(c, "unlimited", null));
 
 // --------------------------------------------------------------------------- plays
 

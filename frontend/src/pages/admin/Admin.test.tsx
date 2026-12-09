@@ -10,7 +10,6 @@ vi.mock("../../api/admin", async (importOriginal) => {
   return {
     ...actual,
     adminApi: {
-      packs: vi.fn(),
       prompts: vi.fn(),
       prompt: vi.fn(),
       createPrompt: vi.fn(),
@@ -32,7 +31,6 @@ const mocked = adminApi as unknown as Record<keyof typeof adminApi, ReturnType<t
 const summary: AdminPromptSummary = {
   id: 1,
   text: "Name a logical fallacy",
-  pack_slug: "fallacies",
   status: "approved",
   answer_count: 2,
   played: false,
@@ -43,7 +41,6 @@ function detail(over: Partial<AdminPrompt> = {}): AdminPrompt {
     id: 1,
     text: "Name a logical fallacy",
     rules_note: null,
-    pack_slug: "fallacies",
     status: "approved",
     min_sample: 30,
     played: false,
@@ -68,7 +65,6 @@ function renderAdmin(path = "/admin") {
 describe("admin console", () => {
   beforeEach(() => {
     for (const fn of Object.values(mocked)) fn.mockReset();
-    mocked.packs.mockResolvedValue([{ slug: "fallacies", title: "Fallacies", description: null, prompt_count: 1 }]);
     mocked.prompts.mockResolvedValue([summary]);
     mocked.prompt.mockResolvedValue(detail());
   });
@@ -176,7 +172,6 @@ describe("admin console", () => {
     expect(mocked.createPrompt).toHaveBeenCalledWith({
       text: "Name a famous debate",
       rules_note: null,
-      pack_slug: null,
       status: "draft",
       min_sample: 30,
     });

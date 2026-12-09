@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { adminApi, clearAdminKey, getAdminKey, setAdminKey } from "../../api/admin";
-import type { PackOut } from "../../api/types";
+import { clearAdminKey, getAdminKey, setAdminKey } from "../../api/admin";
 import { PixelButton } from "../../components/PixelButton";
 import { LockContext } from "./context";
 import { NewPrompt, PromptDetail } from "./PromptDetail";
@@ -81,18 +80,6 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get("prompt");
   const [version, setVersion] = useState(0);
-  const [packs, setPacks] = useState<PackOut[]>([]);
-
-  useEffect(() => {
-    let live = true;
-    adminApi.packs().then(
-      (p) => live && setPacks(p),
-      () => live && setPacks([]),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
 
   const select = useCallback(
     (id: number | "new" | null) => setParams(id === null ? {} : { prompt: String(id) }),
@@ -110,11 +97,10 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
         </PixelButton>
       </header>
       <div className="admin__grid">
-        <PromptList selected={selected} version={version} packs={packs} onSelect={select} />
+        <PromptList selected={selected} version={version} onSelect={select} />
         <section className="admin__main" aria-label="Prompt editor">
           {selected === "new" ? (
             <NewPrompt
-              packs={packs}
               onCreated={(id) => {
                 bump();
                 select(id);
@@ -125,7 +111,6 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
             <PromptDetail
               key={selectedId}
               id={selectedId}
-              packs={packs}
               onChanged={bump}
               onDeleted={() => {
                 bump();

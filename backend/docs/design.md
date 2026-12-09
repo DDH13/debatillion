@@ -38,7 +38,6 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 - A daily streak. A logbook with dives played, average and best score.
 - A share grid of coloured squares that doesn't reveal answers.
 - An archive of past rounds. Playing one doesn't extend the streak, and it is scored against everyone who played that prompt.
-- Themed packs and an unlimited mode (7 random prompts each time).
 - A daily "gem" answer chosen by the curator and shown on the results screen.
 
 **Original theming (my call):** the mechanics are the same, but the names and look are Debatillion's own. Krillion's ocean theme (Plankton, depth in metres, "One in a krillion") is not used. The tiers are Stock Argument 10 → Fine Point 30 → Rare Rebuttal 60 → Esoteric Theory 85 → Silver Bullet 100. A round is called a "Round", not a "Dive".
@@ -57,11 +56,10 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 |---|---|
 | `players` | `id uuid pk`, `token_hash text unique` (anonymous device token, SHA-256), `display_name null`, `created_at`, `last_seen_at` |
 | `player_stats` | `player_id pk/fk`, `current_streak`, `best_streak`, `last_daily_date date`, `rounds_played`, `total_points`, `best_points` |
-| `packs` | `id`, `slug unique`, `title`, `description` |
-| `prompts` | `id`, `pack_id null fk`, `text`, `rules_note` (bracketed rules, e.g. "WUDC only"), `status enum(draft,approved,retired)`, `min_sample int default 30`, `created_at` |
+| `prompts` | `id`, `text`, `rules_note` (bracketed rules, e.g. "WUDC only"), `status enum(draft,approved,retired)`, `min_sample int default 30`, `created_at` |
 | `answers` | `id`, `prompt_id fk`, `display_text`, `prior_count int default 0` (pseudo-count for a fair start), `unique(prompt_id, display_text)` |
 | `answer_aliases` | `id`, `answer_id fk`, `prompt_id fk` (denormalized), `alias_norm text`; `unique(prompt_id, alias_norm)`; GIN `gin_trgm_ops` index on `alias_norm` |
-| `rounds` | `id`, `kind enum(daily,pack,unlimited,archive)`, `number int null`, `round_date date null`; partial unique index on `round_date` and on `number` WHERE `kind='daily'` |
+| `rounds` | `id`, `kind enum(daily)`, `number int null`, `round_date date null`; partial unique index on `round_date` and on `number` WHERE `kind='daily'` |
 | `round_prompts` | `pk(round_id, position 1..7)`, `prompt_id fk`, `gem_answer_id null fk`, `unique(round_id, prompt_id)` |
 | `plays` | `id`, `player_id fk`, `round_id fk`, `counts_for_streak bool`, `started_at`, `finished_at null`, `total_points`; partial unique `(player_id, round_id)` for daily rounds |
 | `play_answers` | `id`, `play_id fk`, `position`, `prompt_id`, `served_at`, `outcome enum(pending,answered,passed,timed_out)`, `answer_id null fk`, `raw_text`, `submitted_at`, `tier`, `points`, `final_points null`; `unique(play_id, position)` |
@@ -73,7 +71,7 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 - **`matching.py`**: (1) exact match on `(prompt_id, alias_norm)`; (2) otherwise the best pg_trgm `similarity()` match above 0.55 → return `suggestion{answer_id, display_text}`; (3) otherwise `rejected`.
 - **`scoring.py`**: `effective(a) = prior_count + count`. `percentile = Σ effective of answers with a higher count / Σ effective of all answers`. Tier thresholds are configurable constants: <0.40 Stock Argument, <0.70 Fine Point, <0.90 Rare Rebuttal, <0.98 Esoteric Theory, ≥0.98 Silver Bullet. Silver Bullet also needs `total ≥ min_sample`; below that a score is marked `provisional`. The `answer_stats` upsert (`count = count + 1`) and the read of the distribution happen in one transaction.
 - **`clock.py`**: the server stamps `served_at`. An answer submitted after `served_at + 25 s + 2 s grace` is recorded as `timed_out`. The clock can be overridden in tests.
-- **`streaks.py`**: when a daily play finishes (`counts_for_streak`), the streak continues if `last_daily_date == round_date - 1`, otherwise it resets to 1. Plays of archive, pack or unlimited rounds never change the streak.
+- **`streaks.py`**: when a daily play finishes (`counts_for_streak`), the streak continues if `last_daily_date == round_date - 1`, otherwise it resets to 1. Archive plays never change the streak.
 - **`rescore.py`**: run after a day closes. It recomputes `final_points` for that day's daily plays from the settled distribution, so early players aren't scored against a near-empty pool. The logbook uses `final_points` when it is set and `points` otherwise.
 - **`share.py`**: builds text like `Debatillion #42 🟦🟪⬛🟨🟩⬜🟦 345 pts 🔥5`, one square per tier and one for a miss.
 
@@ -81,7 +79,6 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 - `POST /players`: create an anonymous player and return a token once.
 - `GET /rounds/today`, `GET /rounds/{number}`, `GET /archive?page=`: round metadata and whether this player has played it.
 - `POST /rounds/{id}/plays`: start a play. Returns 409 if the daily is already played.
-- `POST /packs/{slug}/plays`, `POST /unlimited/plays`: create a round of 7 approved prompts the player hasn't seen, then start a play.
 - `POST /plays/{id}/prompts/{pos}/serve`: return the prompt text and rules, and start the clock.
 - `POST /plays/{id}/prompts/{pos}/answer {text, confirm_answer_id?}` → `accepted{tier,points,provisional}` | `suggestion` | `rejected` | `timed_out`. Can be retried until accepted or until time runs out.
 - `POST /plays/{id}/prompts/{pos}/pass`
@@ -95,7 +92,7 @@ pyproject.toml  docker-compose.yml (postgres:17)  alembic.ini  alembic/versions/
 src/debatillion/{main.py, config.py (pydantic-settings), db.py}
 src/debatillion/models/{player,content,round,play,stats}.py
 src/debatillion/schemas/*.py
-src/debatillion/api/{deps,players,rounds,plays,packs,me,admin}.py
+src/debatillion/api/{deps,players,rounds,plays,me,admin}.py
 src/debatillion/services/{normalize,matching,scoring,clock,streaks,rescore,share,scheduling}.py
 src/debatillion/cli.py   (typer: import-prompts, schedule-rounds, rescore)
 seed/prompts.yaml        (~30 debate prompts with answers, aliases, priors; e.g. WUDC best speakers, debate formats, famous motions)

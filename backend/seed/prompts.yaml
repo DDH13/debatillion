@@ -7,24 +7,9 @@
 # accents, punctuation, leading articles), so list genuinely different
 # spellings only. Curators should verify lists before approving them.
 
-packs:
-  - slug: formats-and-roles
-    title: Formats & Roles
-    description: The nuts and bolts of competitive debating.
-  - slug: fallacies-and-rhetoric
-    title: Fallacies & Rhetoric
-    description: How arguments persuade, and how they go wrong.
-  - slug: oratory-and-politics
-    title: Oratory & Politics
-    description: Speeches, campaigns, parliaments and courts.
-  - slug: big-ideas
-    title: Big Ideas
-    description: Philosophy, economics and political theory you'll hear in round.
-
 prompts:
   # ---------------------------------------------------------------- formats & roles
   - text: Name a competitive debate format
-    pack: formats-and-roles
     answers:
       - {text: British Parliamentary, aliases: [BP, British Parliamentary debate, Worlds style], prior: 20}
       - {text: World Schools, aliases: [World Schools style, WSDC style, World Schools debate], prior: 12}
@@ -41,7 +26,6 @@ prompts:
       - {text: Mace, aliases: [Mace format, ESU Mace], prior: 1, gem: true}
 
   - text: Name a speaker role in British Parliamentary debate
-    pack: formats-and-roles
     rules: Any of the eight speeches
     answers:
       - {text: Prime Minister, aliases: [PM], prior: 20}
@@ -54,7 +38,6 @@ prompts:
       - {text: Opposition Whip, aliases: [OW, Opp Whip], prior: 5, gem: true}
 
   - text: Name a piece of debate jargon
-    pack: formats-and-roles
     rules: Terms used in competitive debating
     answers:
       - {text: Point of Information, aliases: [POI, POIs, Points of Information], prior: 20}
@@ -77,7 +60,6 @@ prompts:
       - {text: Prep time, aliases: [Prep, Preparation time], prior: 3}
 
   - text: Name a word that can follow "This House" in a motion
-    pack: formats-and-roles
     rules: One word, e.g. "This House ___ ..."
     answers:
       - {text: would, aliases: [would like to], prior: 25}
@@ -95,7 +77,6 @@ prompts:
       - {text: rejects, prior: 1}
 
   - text: Name a debating tournament
-    pack: formats-and-roles
     answers:
       - {text: World Universities Debating Championship, aliases: [WUDC, Worlds, World Universities], prior: 20}
       - {text: World Schools Debating Championships, aliases: [WSDC, World Schools Championships], prior: 12}
@@ -112,7 +93,6 @@ prompts:
       - {text: Tournament of Champions, aliases: [TOC], prior: 2}
 
   - text: Name a city that has hosted the World Universities Debating Championship
-    pack: formats-and-roles
     status: draft   # verify host list before approving
     answers:
       - {text: Glasgow, prior: 6}
@@ -139,7 +119,6 @@ prompts:
 
   # ---------------------------------------------------------- fallacies & rhetoric
   - text: Name a logical fallacy
-    pack: fallacies-and-rhetoric
     rules: English or Latin names accepted
     answers:
       - {text: Ad hominem, aliases: [Argumentum ad hominem, Personal attack], prior: 20}
@@ -170,7 +149,6 @@ prompts:
       - {text: Texas sharpshooter, aliases: [Texas sharpshooter fallacy], prior: 1, gem: true}
 
   - text: Name a rhetorical device
-    pack: fallacies-and-rhetoric
     answers:
       - {text: Alliteration, prior: 15}
       - {text: Metaphor, prior: 15}
@@ -199,7 +177,6 @@ prompts:
       - {text: Metonymy, prior: 1}
 
   - text: Name one of the five canons of rhetoric
-    pack: fallacies-and-rhetoric
     rules: English or Latin names accepted
     answers:
       - {text: Invention, aliases: [Inventio], prior: 6}
@@ -209,7 +186,6 @@ prompts:
       - {text: Delivery, aliases: [Pronuntiatio, Actio], prior: 7}
 
   - text: Name a famous speech
-    pack: fallacies-and-rhetoric
     rules: By title or its famous line
     answers:
       - {text: I Have a Dream, prior: 25}
@@ -235,7 +211,6 @@ prompts:
       - {text: "Women's Rights Are Human Rights", prior: 1}
 
   - text: Name an orator or rhetorician of ancient Greece or Rome
-    pack: fallacies-and-rhetoric
     answers:
       - {text: Cicero, aliases: [Marcus Tullius Cicero, Tully], prior: 20}
       - {text: Demosthenes, prior: 12}
@@ -254,7 +229,6 @@ prompts:
 
   # ------------------------------------------------------------ oratory & politics
   - text: Name a candidate who took part in a US presidential general-election debate
-    pack: oratory-and-politics
     rules: Presidential (not VP) debates, 1960 onwards
     answers:
       - {text: John F. Kennedy, aliases: [JFK, Kennedy, John Kennedy], prior: 10}
@@ -281,7 +255,6 @@ prompts:
       - {text: Kamala Harris, aliases: [Harris, Kamala], prior: 5}
 
   - text: Name a candidate who took part in a US vice-presidential debate
-    pack: oratory-and-politics
     rules: 1976 onwards
     answers:
       - {text: Walter Mondale, aliases: [Mondale], prior: 1}
@@ -306,7 +279,6 @@ prompts:
       - {text: Tim Walz, aliases: [Walz], prior: 4}
 
   - text: Name a UK prime minister since 1945
-    pack: oratory-and-politics
     answers:
       - {text: Clement Attlee, aliases: [Attlee], prior: 4}
       - {text: Winston Churchill, aliases: [Churchill], prior: 15}
@@ -328,7 +300,6 @@ prompts:
       - {text: Keir Starmer, aliases: [Starmer], prior: 5}
 
   - text: Name a national legislature by its own name
-    pack: oratory-and-politics
     rules: Its proper name, not just "parliament"
     answers:
       - {text: Congress, aliases: [US Congress, United States Congress], prior: 15}
@@ -358,7 +329,6 @@ prompts:
       - {text: Tynwald, prior: 1, gem: true}
 
   - text: Name a term from parliamentary procedure
-    pack: oratory-and-politics
     answers:
       - {text: Filibuster, prior: 12}
       - {text: Quorum, prior: 8}
@@ -385,7 +355,6 @@ prompts:
       - {text: Reconciliation, aliases: [Budget reconciliation], prior: 1}
 
   - text: Name a landmark US Supreme Court case
-    pack: oratory-and-politics
     rules: Short names like "Roe" are fine
     answers:
       - {text: Brown v. Board of Education, aliases: [Brown, Brown v Board], prior: 15}
@@ -415,7 +384,6 @@ prompts:
       - {text: Shelby County v. Holder, aliases: [Shelby County], prior: 1}
 
   - text: Name a famous political slogan
-    pack: oratory-and-politics
     answers:
       - {text: Yes We Can, prior: 12}
       - {text: Make America Great Again, aliases: [MAGA], prior: 15}
@@ -435,7 +403,6 @@ prompts:
       - {text: Black Lives Matter, aliases: [BLM], prior: 4}
 
   - text: Name a film centred on debate, persuasion or courtroom argument
-    pack: oratory-and-politics
     rules: Courtroom dramas count
     answers:
       - {text: 12 Angry Men, aliases: [Twelve Angry Men], prior: 15}
@@ -460,7 +427,6 @@ prompts:
       - {text: Rocket Science, prior: 1, gem: true}
 
   - text: Name a debating society or union
-    pack: oratory-and-politics
     answers:
       - {text: Oxford Union, prior: 20}
       - {text: Cambridge Union, prior: 12}
@@ -478,7 +444,6 @@ prompts:
       - {text: St Andrews Union Debating Society, aliases: [St Andrews Debating Society], prior: 1, gem: true}
 
   - text: Name a human-rights or civil-rights activist
-    pack: oratory-and-politics
     answers:
       - {text: Martin Luther King Jr., aliases: [MLK, Martin Luther King, Dr King], prior: 20}
       - {text: Nelson Mandela, aliases: [Mandela, Madiba], prior: 15}
@@ -505,7 +470,6 @@ prompts:
       - {text: Liu Xiaobo, prior: 1, gem: true}
 
   - text: Name a place that has held an independence referendum
-    pack: oratory-and-politics
     rules: Binding or not
     answers:
       - {text: Scotland, prior: 20}
@@ -528,7 +492,6 @@ prompts:
 
   # ----------------------------------------------------------------------- big ideas
   - text: Name a philosopher often cited in debates
-    pack: big-ideas
     answers:
       - {text: John Stuart Mill, aliases: [Mill, JS Mill, J S Mill], prior: 15}
       - {text: Immanuel Kant, aliases: [Kant], prior: 15}
@@ -562,7 +525,6 @@ prompts:
       - {text: Derek Parfit, aliases: [Parfit], prior: 1, gem: true}
 
   - text: Name an ethical theory or school of moral philosophy
-    pack: big-ideas
     answers:
       - {text: Utilitarianism, prior: 20}
       - {text: Deontology, aliases: [Kantian ethics, Deontological ethics], prior: 15}
@@ -583,7 +545,6 @@ prompts:
       - {text: Particularism, aliases: [Moral particularism], prior: 1, gem: true}
 
   - text: Name a famous thought experiment
-    pack: big-ideas
     answers:
       - {text: Trolley problem, prior: 25}
       - {text: Veil of ignorance, aliases: [Original position], prior: 10}
@@ -606,7 +567,6 @@ prompts:
       - {text: Utility monster, prior: 1, gem: true}
 
   - text: Name a political ideology
-    pack: big-ideas
     answers:
       - {text: Liberalism, prior: 15}
       - {text: Conservatism, prior: 15}
@@ -630,7 +590,6 @@ prompts:
       - {text: Distributism, prior: 1, gem: true}
 
   - text: Name a form of government
-    pack: big-ideas
     answers:
       - {text: Democracy, prior: 20}
       - {text: Monarchy, prior: 12}
@@ -656,7 +615,6 @@ prompts:
       - {text: Epistocracy, prior: 1, gem: true}
 
   - text: Name an economic concept that comes up in debates
-    pack: big-ideas
     answers:
       - {text: Supply and demand, prior: 15}
       - {text: Opportunity cost, prior: 12}
@@ -685,7 +643,6 @@ prompts:
       - {text: Cobra effect, prior: 1, gem: true}
 
   - text: Name an international organisation
-    pack: big-ideas
     rules: Intergovernmental bodies or international NGOs
     answers:
       - {text: United Nations, aliases: [UN], prior: 20}
@@ -718,7 +675,6 @@ prompts:
       - {text: SAARC, aliases: [South Asian Association for Regional Cooperation], prior: 1, gem: true}
 
   - text: Name a dystopian or post-apocalyptic novel
-    pack: big-ideas
     answers:
       - {text: Nineteen Eighty-Four, aliases: ["1984", Nineteen Eighty Four], prior: 20}
       - {text: Brave New World, prior: 12}

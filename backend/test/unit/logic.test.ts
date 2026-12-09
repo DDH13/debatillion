@@ -164,7 +164,7 @@ describe("share text", () => {
   });
 
   it("has no flame without a streak", () => {
-    expect(shareText("Debatillion Unlimited", [null, null], 0)).toBe("Debatillion Unlimited ⬛⬛ 0 pts");
+    expect(shareText("Debatillion #7 (archive)", [null, null], 0)).toBe("Debatillion #7 (archive) ⬛⬛ 0 pts");
     expect(shareText("Debatillion #1", ["stock_argument"], 10, 0)).not.toContain("🔥");
   });
 

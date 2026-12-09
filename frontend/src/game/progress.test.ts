@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  loadProgress, markServing, markResolved, resumeDecision, saveMeta, rememberActivePlay, activePlay, forgetActivePlay,
+  loadProgress, markServing, markResolved, resumeDecision, saveMeta,
 } from "./progress";
 
 describe("progress", () => {
@@ -19,9 +19,9 @@ describe("progress", () => {
   });
 
   it("keeps meta alongside progress", () => {
-    saveMeta("p", { promptCount: 5, title: "Pack · Formats" });
+    saveMeta("p", { promptCount: 5, title: "Round #4" });
     markServing("p", 1);
-    expect(loadProgress("p")?.meta).toEqual({ promptCount: 5, title: "Pack · Formats" });
+    expect(loadProgress("p")?.meta).toEqual({ promptCount: 5, title: "Round #4" });
   });
 
   it("with no record, waits for NEXT and walks from 1 skipping resolved prompts", () => {
@@ -45,15 +45,6 @@ describe("progress", () => {
     markServing("p", 3);
     markResolved("p", 3, null, 0);
     expect(resumeDecision(loadProgress("p"), 3)).toEqual({ action: "finish" });
-  });
-
-  it("tracks the most recent non-daily play", () => {
-    rememberActivePlay({ playId: "x", title: "Unlimited" });
-    expect(activePlay()).toEqual({ playId: "x", title: "Unlimited" });
-    forgetActivePlay("y");
-    expect(activePlay()).not.toBeNull();
-    forgetActivePlay("x");
-    expect(activePlay()).toBeNull();
   });
 
   it("survives corrupt storage", () => {

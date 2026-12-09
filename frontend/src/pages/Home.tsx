@@ -7,7 +7,6 @@ import { HowToPlayList } from "../components/HowToPlay";
 import { Loading } from "../components/Loading";
 import { PixelButton } from "../components/PixelButton";
 import { Title } from "../components/Title";
-import { activePlay, type ActivePlay } from "../game/progress";
 import { useStartPlay } from "../game/useStartPlay";
 
 type TodayState = { status: "loading" } | { status: "ok"; round: RoundOut } | { status: "recess" } | { status: "error"; message: string };
@@ -15,7 +14,6 @@ type TodayState = { status: "loading" } | { status: "ok"; round: RoundOut } | { 
 export function Home() {
   const [today, setToday] = useState<TodayState>({ status: "loading" });
   const [logbook, setLogbook] = useState<Logbook | null>(null);
-  const [resumable, setResumable] = useState<ActivePlay | null>(() => activePlay());
   const { start, busy, error } = useStartPlay();
   const [attempt, setAttempt] = useState(0);
 
@@ -31,7 +29,6 @@ export function Home() {
       },
     );
     api.logbook().then((l) => live && setLogbook(l), () => undefined);
-    setResumable(activePlay());
     return () => {
       live = false;
     };
@@ -47,7 +44,7 @@ export function Home() {
     main = (
       <div className="panel" role="status">
         <p className="panel__title">INTERMISSION</p>
-        <p>The house is in recess. There's no round today. Try a pack or an unlimited round instead.</p>
+        <p>The house is in recess. There's no round today. Play one from the archive instead.</p>
       </div>
     );
   } else if (today.status === "error") {
@@ -96,23 +93,8 @@ export function Home() {
           </p>
         )}
         <div className="home__chips">
-          {resumable && (
-            <PixelButton variant="chip" to={`/play/${resumable.playId}`}>
-              ▸ RESUME {resumable.title}
-            </PixelButton>
-          )}
           <PixelButton variant="chip" to="/archive">
             ARCHIVE ⟲
-          </PixelButton>
-          <PixelButton variant="chip" to="/packs">
-            PACKS
-          </PixelButton>
-          <PixelButton
-            variant="chip"
-            disabled={!!busy}
-            onClick={() => start("unlimited", "Unlimited", api.startUnlimited, { remember: true })}
-          >
-            {busy === "unlimited" ? "…" : "UNLIMITED ∞"}
           </PixelButton>
         </div>
         <details className="howto">

@@ -26,7 +26,6 @@ const PROMPT_PLAYED = (col: string) =>
 export interface PromptSummary {
   id: number;
   text: string;
-  pack_slug: string | null;
   status: PromptStatus;
   answer_count: number;
   played: boolean;
@@ -34,7 +33,7 @@ export interface PromptSummary {
 
 export async function listPrompts(
   db: D1Database,
-  filters: { status?: PromptStatus | null; pack?: string | null; q?: string | null },
+  filters: { status?: PromptStatus | null; q?: string | null },
 ): Promise<PromptSummary[]> {
   const where: string[] = [];
   const params: string[] = [];
@@ -42,20 +41,16 @@ export async function listPrompts(
     where.push("p.status = ?");
     params.push(filters.status);
   }
-  if (filters.pack) {
-    where.push("pk.slug = ?");
-    params.push(filters.pack);
-  }
   if (filters.q && filters.q.trim()) {
     where.push("p.text LIKE ?");
     params.push(`%${filters.q.trim()}%`);
   }
   const found = await all<Omit<PromptSummary, "played"> & { played: number }>(
     db,
-    `SELECT p.id, p.text, pk.slug AS pack_slug, p.status,
+    `SELECT p.id, p.text, p.status,
             (SELECT count(*) FROM answers a WHERE a.prompt_id = p.id) AS answer_count,
             ${PROMPT_PLAYED("p.id")} AS played
-       FROM prompts p LEFT JOIN packs pk ON pk.id = p.pack_id
+       FROM prompts p
       ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
       ORDER BY p.id`,
     ...params,
@@ -67,7 +62,6 @@ interface PromptRow {
   id: number;
   text: string;
   rules_note: string | null;
-  pack_id: number | null;
   status: PromptStatus;
   min_sample: number;
 }
@@ -108,7 +102,6 @@ export interface PromptOut {
   id: number;
   text: string;
   rules_note: string | null;
-  pack_slug: string | null;
   status: PromptStatus;
   min_sample: number;
   played: boolean;
@@ -144,14 +137,13 @@ export async function promptOut(db: D1Database, promptId: number): Promise<Promp
   const results = await db.batch([
     q(
       db,
-      `SELECT p.*, pk.slug AS pack_slug, ${PROMPT_PLAYED("p.id")} AS played
-         FROM prompts p LEFT JOIN packs pk ON pk.id = p.pack_id WHERE p.id = ?`,
+      `SELECT p.*, ${PROMPT_PLAYED("p.id")} AS played FROM prompts p WHERE p.id = ?`,
       promptId,
     ),
     q(db, `${ANSWER_SELECT} WHERE a.prompt_id = ? ORDER BY a.prior_count DESC, a.id`, promptId),
     q(db, "SELECT answer_id, alias_norm FROM answer_aliases WHERE prompt_id = ? ORDER BY alias_norm", promptId),
   ]);
-  const prompt = rows<PromptRow & { pack_slug: string | null; played: number }>(results, 0)[0];
+  const prompt = rows<PromptRow & { played: number }>(results, 0)[0];
   if (!prompt) throw notFound("Prompt");
   const aliases = new Map<number, string[]>();
   for (const r of rows<{ answer_id: number; alias_norm: string }>(results, 2)) {
@@ -162,7 +154,6 @@ export async function promptOut(db: D1Database, promptId: number): Promise<Promp
     id: prompt.id,
     text: prompt.text,
     rules_note: prompt.rules_note,
-    pack_slug: prompt.pack_slug,
     status: prompt.status,
     min_sample: prompt.min_sample,
     played: bool(prompt.played),
@@ -171,13 +162,6 @@ export async function promptOut(db: D1Database, promptId: number): Promise<Promp
 }
 
 // --------------------------------------------------------------------------- prompts
-
-async function packId(db: D1Database, slug: string | null | undefined): Promise<number | null> {
-  if (!slug) return null;
-  const row = await one<{ id: number }>(db, "SELECT id FROM packs WHERE slug = ?", slug);
-  if (!row) throw new GameError(422, "unknown_pack", `Unknown pack ${pyRepr(slug)}`);
-  return row.id;
-}
 
 async function checkPromptText(db: D1Database, text: string, promptId: number | null = null): Promise<string> {
   const clean = text.trim();
@@ -192,7 +176,6 @@ const clean = (value: string | null | undefined): string | null => (value ?? "")
 export interface PromptIn {
   text: string;
   rules_note?: string | null;
-  pack_slug?: string | null;
   status?: PromptStatus;
   min_sample?: number;
 }
@@ -201,17 +184,16 @@ export async function createPrompt(db: D1Database, data: PromptIn): Promise<numb
   const text = await checkPromptText(db, data.text);
   const res = await q(
     db,
-    "INSERT INTO prompts (text, rules_note, pack_id, status, min_sample) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO prompts (text, rules_note, status, min_sample) VALUES (?, ?, ?, ?)",
     text,
     clean(data.rules_note),
-    await packId(db, data.pack_slug),
     data.status ?? "draft",
     data.min_sample ?? 30,
   ).run();
   return res.meta.last_row_id;
 }
 
-/** `changes` holds only the fields the client sent (a null pack_slug clears the pack). */
+/** `changes` holds only the fields the client sent. */
 export async function updatePrompt(db: D1Database, promptId: number, changes: Partial<PromptIn>): Promise<void> {
   const prompt = await getPrompt(db, promptId);
   const next = { ...prompt };
@@ -219,15 +201,13 @@ export async function updatePrompt(db: D1Database, promptId: number, changes: Pa
     next.text = await checkPromptText(db, changes.text, prompt.id);
   }
   if ("rules_note" in changes) next.rules_note = clean(changes.rules_note);
-  if ("pack_slug" in changes) next.pack_id = await packId(db, changes.pack_slug);
   if (changes.status != null) next.status = changes.status;
   if (changes.min_sample != null) next.min_sample = changes.min_sample;
   await q(
     db,
-    "UPDATE prompts SET text = ?, rules_note = ?, pack_id = ?, status = ?, min_sample = ? WHERE id = ?",
+    "UPDATE prompts SET text = ?, rules_note = ?, status = ?, min_sample = ? WHERE id = ?",
     next.text,
     next.rules_note,
-    next.pack_id,
     next.status,
     next.min_sample,
     prompt.id,

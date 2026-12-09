@@ -25,15 +25,12 @@ describe("admin content console", () => {
     expect(rows[0]).toEqual({
       id: rows[0].id,
       text: "Test prompt 1",
-      pack_slug: "duo",
       status: "approved",
       answer_count: 5,
       played: false,
     });
     const drafts = (await client.get("/admin/prompts", { params: { status: "draft" }, headers: ADMIN })).body;
     expect(drafts.map((r: any) => r.text)).toEqual(["Draft prompt"]);
-    const duo = (await client.get("/admin/prompts", { params: { pack: "duo" }, headers: ADMIN })).body;
-    expect(new Set(duo.map((r: any) => r.text))).toEqual(new Set(["Test prompt 1", "Test prompt 2"]));
     expect((await client.get("/admin/prompts", { params: { q: "prompt 2" }, headers: ADMIN })).body).toHaveLength(4);
     expect((await client.get("/admin/prompts", { params: { status: "bogus" }, headers: ADMIN })).status).toBe(422);
   });
@@ -41,15 +38,14 @@ describe("admin content console", () => {
   it("creates, edits and deletes prompts", async () => {
     const client = c.current;
     const r = await client.post("/admin/prompts", {
-      json: { text: "  Name a famous debater ", pack_slug: "duo" },
+      json: { text: "  Name a famous debater " },
       headers: ADMIN,
     });
     expect(r.status).toBe(201);
     const created = r.body;
-    expect([created.text, created.status, created.pack_slug, created.answers, created.min_sample]).toEqual([
+    expect([created.text, created.status, created.answers, created.min_sample]).toEqual([
       "Name a famous debater",
       "draft",
-      "duo",
       [],
       30,
     ]);
@@ -57,16 +53,13 @@ describe("admin content console", () => {
     const pid = created.id;
     const dup = await client.post("/admin/prompts", { json: { text: "Test prompt 1" }, headers: ADMIN });
     expect([dup.status, dup.body.error]).toEqual([409, "prompt_exists"]);
-    const badPack = await client.patch(`/admin/prompts/${pid}`, { json: { pack_slug: "nope" }, headers: ADMIN });
-    expect([badPack.status, badPack.body.error]).toEqual([422, "unknown_pack"]);
 
     const patched = await client.patch(`/admin/prompts/${pid}`, {
-      json: { pack_slug: null, status: "approved", rules_note: "Living or dead" },
+      json: { status: "approved", rules_note: "Living or dead" },
       headers: ADMIN,
     });
     expect(patched.status).toBe(200);
-    expect([patched.body.pack_slug, patched.body.status, patched.body.rules_note, patched.body.text]).toEqual([
-      null,
+    expect([patched.body.status, patched.body.rules_note, patched.body.text]).toEqual([
       "approved",
       "Living or dead",
       "Name a famous debater",

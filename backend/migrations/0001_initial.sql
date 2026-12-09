@@ -23,23 +23,14 @@ CREATE TABLE player_stats (
     best_points     INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE packs (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    slug        TEXT NOT NULL UNIQUE,
-    title       TEXT NOT NULL,
-    description TEXT
-);
-
 CREATE TABLE prompts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    pack_id    INTEGER REFERENCES packs (id) ON DELETE SET NULL,
     text       TEXT NOT NULL UNIQUE,
     rules_note TEXT,
     status     TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved', 'retired')),
     min_sample INTEGER NOT NULL DEFAULT 30,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
-CREATE INDEX ix_prompts_pack_id ON prompts (pack_id);
 
 CREATE TABLE answers (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,10 +55,9 @@ CREATE INDEX ix_answer_aliases_answer_id ON answer_aliases (answer_id);
 
 CREATE TABLE rounds (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind       TEXT NOT NULL CHECK (kind IN ('daily', 'pack', 'unlimited', 'archive')),
+    kind       TEXT NOT NULL CHECK (kind IN ('daily')),
     number     INTEGER,
     round_date TEXT,
-    pack_id    INTEGER REFERENCES packs (id) ON DELETE SET NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE UNIQUE INDEX uq_rounds_daily_date ON rounds (round_date) WHERE kind = 'daily';

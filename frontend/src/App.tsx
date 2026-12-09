@@ -8,10 +8,8 @@ import { Archive } from "./pages/Archive";
 import { Home } from "./pages/Home";
 import { HowTo } from "./pages/HowTo";
 import { Logbook } from "./pages/Logbook";
-import { Packs } from "./pages/Packs";
 import { Play } from "./pages/Play";
 import { Results } from "./pages/Results";
-import { Unlimited } from "./pages/Unlimited";
 
 function NotFound() {
   return (
@@ -42,8 +40,6 @@ export function App() {
         <Route path="/play/:playId" element={<Play />} />
         <Route path="/results/:playId" element={<Results />} />
         <Route path="/archive" element={<Archive />} />
-        <Route path="/packs" element={<Packs />} />
-        <Route path="/unlimited" element={<Unlimited />} />
         <Route path="/logbook" element={<Logbook />} />
         <Route path="/how-to-play" element={<HowTo />} />
         <Route path="/admin" element={<Admin />} />
