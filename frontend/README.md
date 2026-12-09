@@ -9,24 +9,13 @@ on a CRT. Design notes: `docs/superpowers/specs/2026-12-05-debatillion-ui-design
 
 ## Run it
 
-You need Node 18+ (`.nvmrc` pins 22) and the backend running on `http://localhost:8010`.
+From the repo root (see the [root README](../README.md)): `npm install`, `npm run db:migrate`,
+`npm run dev`, then `npm run seed`. That starts the API Worker on `http://localhost:8787` and this
+app on `http://localhost:5183`.
 
-```sh
-# backend (in ../backend)
-docker compose up -d db
-uv run alembic upgrade head
-uv run debatillion import-prompts seed/prompts.yaml
-uv run debatillion schedule-rounds --days 7
-uv run uvicorn debatillion.main:app
-
-# this app (in frontend/)
-npm install
-npm run dev          # http://localhost:5183
-```
-
-The backend has no CORS middleware, so the Vite dev server proxies `/v1` to it. Point it at
-another backend with `VITE_API_TARGET=http://host:port npm run dev`. In production, serve
-`dist/` from the same origin as the API (or add CORS to the backend).
+The Vite dev server proxies `/v1` to the Worker. Point it at another API with
+`VITE_API_TARGET=http://host:port npm run dev`. In production the same Worker serves `dist/` and
+the API from one origin, so no CORS is needed.
 
 ## Scripts
 

@@ -1,5 +1,5 @@
 # Debatillion seed content. Import with:
-#   uv run debatillion import-prompts seed/prompts.yaml
+#   npm run seed            (from the repo root; see scripts/seed.mjs)
 #
 # `prior` is a pseudo-count giving each answer a fair starting popularity, so the
 # first players aren't scored against an empty pool. `gem: true` marks the
