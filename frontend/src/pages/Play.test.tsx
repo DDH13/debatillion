@@ -81,7 +81,7 @@ describe("Play page", () => {
     stubReducedMotion(true);
     mocked.serve.mockImplementation(async (_id: string, pos: number) => served(pos));
     mocked.pass.mockResolvedValue({ outcome: "passed" });
-    mocked.finish.mockResolvedValue({ total_points: 245, play_id: "play-1" });
+    mocked.finish.mockResolvedValue({ total_points: 290, play_id: "play-1" });
   });
 
   it("walks a full 7-prompt round: reject, suggestion, accept, pass, finish", async () => {
@@ -101,7 +101,7 @@ describe("Play page", () => {
     mocked.answer
       .mockResolvedValueOnce({ status: "rejected", seconds_remaining: 20 })
       .mockResolvedValueOnce({ status: "suggestion", seconds_remaining: 18, suggestion: "Lincoln-Douglas", suggestion_answer_id: 9 })
-      .mockResolvedValueOnce(accepted(30, "strong_case", "Lincoln-Douglas"));
+      .mockResolvedValueOnce(accepted(60, "rare_rebuttal", "Lincoln-Douglas"));
     const input = screen.getByLabelText("Your answer");
     await user.type(input, "nonsense{Enter}");
     expect(await screen.findByText("Not on the list. Keep going.")).toBeInTheDocument();
@@ -113,8 +113,8 @@ describe("Play page", () => {
     expect(screen.getByRole("button", { name: "YES" })).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(mocked.answer).toHaveBeenLastCalledWith("play-1", 1, "lincon douglas", 9);
-    expect(await screen.findByText("STRONG CASE")).toBeInTheDocument();
-    expect(screen.getByText("+30 VOTES")).toBeInTheDocument();
+    expect(await screen.findByText("RARE REBUTTAL")).toBeInTheDocument();
+    expect(screen.getByText("+60 VOTES")).toBeInTheDocument();
     expect(loadProgress("play-1")).toMatchObject({ served: 1, resolved: 1 });
 
     // 2: a suggestion declined, then PASS.
@@ -130,11 +130,11 @@ describe("Play page", () => {
 
     // 3..7: straight accepts.
     const tiers = [
-      [85, "deep_cut", "DEEP CUT"],
-      [10, "common_ground", "COMMON GROUND"],
-      [15, "fair_point", "FAIR POINT"],
-      [100, "best_speaker", "BEST SPEAKER"],
-      [5, "common_ground", "COMMON GROUND"],
+      [85, "esoteric_theory", "ESOTERIC THEORY"],
+      [10, "stock_argument", "STOCK ARGUMENT"],
+      [30, "fine_point", "FINE POINT"],
+      [100, "silver_bullet", "SILVER BULLET"],
+      [5, "stock_argument", "STOCK ARGUMENT"],
     ] as const;
     for (let pos = 3; pos <= 7; pos++) {
       await user.click(screen.getByRole("button", { name: new RegExp(`prompt ${pos}/7`, "i") }));
@@ -144,10 +144,10 @@ describe("Play page", () => {
       await user.type(screen.getByLabelText("Your answer"), `answer ${pos}{Enter}`);
       expect(await screen.findByText(label)).toBeInTheDocument();
     }
-    expect(screen.getByText("245")).toBeInTheDocument();
+    expect(document.querySelector(".play__bar strong")).toHaveTextContent("290");
 
     await user.click(screen.getByRole("button", { name: /call the vote/i }));
-    expect(await screen.findByText("RESULTS PAGE 245")).toBeInTheDocument();
+    expect(await screen.findByText("RESULTS PAGE 290")).toBeInTheDocument();
     expect(mocked.finish).toHaveBeenCalledWith("play-1");
     expect(mocked.serve).toHaveBeenCalledTimes(7);
   });
@@ -177,10 +177,10 @@ describe("Play page", () => {
   it("on reload re-serves an open prompt but never serves an unserved one", async () => {
     saveMeta("play-3", { promptCount: 7 });
     markServing("play-3", 1);
-    markResolved("play-3", 1, "fair_point", 15);
+    markResolved("play-3", 1, "fine_point", 30);
     renderPlay("play-3");
     expect(screen.getByText("PROMPT 2 OF 7")).toBeInTheDocument();
-    expect(screen.getByText("15")).toBeInTheDocument();
+    expect(document.querySelector(".play__bar strong")).toHaveTextContent("30");
     expect(mocked.serve).not.toHaveBeenCalled();
   });
 
@@ -198,7 +198,7 @@ describe("Play page", () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
     try {
       saveMeta("play-6", { promptCount: 7 });
-      mocked.answer.mockResolvedValueOnce(accepted(30, "strong_case", "Lincoln-Douglas"));
+      mocked.answer.mockResolvedValueOnce(accepted(60, "rare_rebuttal", "Lincoln-Douglas"));
       const { container } = renderPlay("play-6");
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: /take the floor/i }));
@@ -211,22 +211,22 @@ describe("Play page", () => {
       expect(container.querySelector(".climb")).not.toBeNull();
       expect(container.querySelector(".climber")).not.toBeNull();
       expect(screen.queryByRole("button", { name: /prompt 2\/7/i })).not.toBeInTheDocument();
-      expect(screen.queryByText("+30 VOTES")).not.toBeInTheDocument();
+      expect(screen.queryByText("+60 VOTES")).not.toBeInTheDocument();
       expect(votes()).toBe(0);
       await act(async () => {
         vi.advanceTimersByTime(1_500);
       });
       expect(votes()).toBeGreaterThan(0);
-      expect(votes()).toBeLessThan(30);
+      expect(votes()).toBeLessThan(60);
       expect(screen.queryByRole("button", { name: /prompt 2\/7/i })).not.toBeInTheDocument();
       await act(async () => {
         vi.advanceTimersByTime(1_700);
       });
       expect(container.querySelector(".climb")).toBeNull();
-      expect(screen.getByText("STRONG CASE")).toBeInTheDocument();
-      expect(screen.getByText("+30 VOTES")).toBeInTheDocument();
+      expect(screen.getByText("RARE REBUTTAL")).toBeInTheDocument();
+      expect(screen.getByText("+60 VOTES")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /prompt 2\/7/i })).toBeInTheDocument();
-      expect(votes()).toBe(30);
+      expect(votes()).toBe(60);
     } finally {
       vi.useRealTimers();
     }
@@ -291,10 +291,10 @@ describe("Play page", () => {
     expect(input).toHaveFocus();
     expect(input).toHaveValue("");
 
-    mocked.answer.mockResolvedValueOnce(accepted(30, "strong_case", "Straw man"));
+    mocked.answer.mockResolvedValueOnce(accepted(60, "rare_rebuttal", "Straw man"));
     await user.type(input, "straw man{Enter}");
     expect(mocked.answer).toHaveBeenCalledWith("play-8", 1, "straw man", undefined);
-    expect(await screen.findByText("STRONG CASE")).toBeInTheDocument();
+    expect(await screen.findByText("RARE REBUTTAL")).toBeInTheDocument();
   });
 
   it("Escape dismisses the telling-off", async () => {

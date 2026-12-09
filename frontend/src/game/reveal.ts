@@ -1,5 +1,5 @@
 /**
- * The climb to the podium: after an accepted answer a little speaker walks up a staircase,
+ * The climb to the trophy: after an accepted answer a little speaker walks up a staircase,
  * one step per tier, and stops on the answer's tier. Pure geometry and timing on the
  * 160×96 pixel grid that PodiumClimb draws on; the component only renders these frames.
  *
@@ -16,13 +16,13 @@ export const GRID_H = 96;
 /** Where the man's feet rest on the floor. */
 export const FLOOR_Y = 90;
 export const STEP_RISE = 10;
-export const STEP_TREAD = 12;
+export const STEP_TREAD = 14;
 export const FIRST_STEP_X = 20;
 /** The staircase is a solid block up to here; the tier labels sit to its right. */
 export const STAIR_RIGHT = 100;
-/** The lectern on the top step; the man stops behind it. */
-export const PODIUM_X = 85;
-export const PODIUM_W = 12;
+/** The trophy on the top step; the man stops beside it. */
+export const TROPHY_X = 88;
+export const TROPHY_W = 10;
 export const CLIMBER_W = 6;
 /** Share of each step spent walking across the tread; the rest is the hop up the next riser. */
 const WALK_SHARE = 0.55;
@@ -62,7 +62,6 @@ export function stepLeft(k: number): number {
 /** Where the man stands on step k. */
 function standX(k: number): number {
   if (k === 0) return 4;
-  if (k === TIERS.length) return PODIUM_X + 3;
   return stepLeft(k) + 2;
 }
 

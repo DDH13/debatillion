@@ -10,12 +10,11 @@
   --muted: #7d8db0;
   --gold: #ffd166;
 
-  --tier-common_ground: #c9d1e0;
-  --tier-fair_point: #4fd17a;
-  --tier-strong_case: #4d8dff;
-  --tier-rare_rebuttal: #ffd166;
-  --tier-deep_cut: #ff5252;
-  --tier-best_speaker: #b07bff;
+  --tier-stock_argument: #c9d1e0;
+  --tier-fine_point: #4fd17a;
+  --tier-rare_rebuttal: #4d8dff;
+  --tier-esoteric_theory: #b07bff;
+  --tier-silver_bullet: #ffd166;
   --tier-miss: #3d4f6e;
 
   --font: "VT323", ui-monospace, "SFMono-Regular", Menlo, monospace;

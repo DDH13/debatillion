@@ -7,8 +7,8 @@ describe("progress", () => {
   it("records serving before resolving", () => {
     markServing("p", 1);
     expect(loadProgress("p")).toMatchObject({ served: 1, resolved: 0 });
-    markResolved("p", 1, "strong_case", 30);
-    expect(loadProgress("p")).toMatchObject({ served: 1, resolved: 1, results: { 1: { tier: "strong_case", points: 30 } } });
+    markResolved("p", 1, "rare_rebuttal", 60);
+    expect(loadProgress("p")).toMatchObject({ served: 1, resolved: 1, results: { 1: { tier: "rare_rebuttal", points: 60 } } });
   });
 
   it("never lowers counters", () => {
@@ -36,7 +36,7 @@ describe("progress", () => {
 
   it("never serves an unserved position when a record exists", () => {
     markServing("p", 2);
-    markResolved("p", 2, "fair_point", 15);
+    markResolved("p", 2, "fine_point", 30);
     const d = resumeDecision(loadProgress("p"), 7);
     expect(d).toEqual({ action: "ready", position: 3, skipResolved: false });
   });

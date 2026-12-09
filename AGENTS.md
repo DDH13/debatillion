@@ -64,7 +64,7 @@ works for adding packages.
 - **Scoring:** counters move in the trigger `trg_play_answers_count_accepted` (answer_stats
   before prompt_stats) when an answer is accepted. `effective = prior_count + count`. Tier
   thresholds and points are constants in `services/scoring.ts`. Below `min_sample` a score is
-  provisional and can't reach Best Speaker. Once `final_points` exists after a rescore, results
+  provisional and can't reach Silver Bullet. Once `final_points` exists after a rescore, results
   and the logbook prefer it.
 - **Matching:** `normalize()` must be used for both imported aliases and player input. Any change
   to it means existing aliases must be re-imported. Fuzzy matches are only ever *suggestions*;
@@ -74,7 +74,7 @@ works for adding packages.
 - **Fresh dailies:** pack and unlimited rounds must never use prompts from today's or a future daily.
 - **Share text:** it never contains answers.
 - **Theming:** the mechanics follow Krillion, but names and copy are Debatillion's own (Rounds,
-  tiers from Common Ground to Best Speaker). Don't bring in Krillion's ocean terminology.
+  tiers from Stock Argument to Silver Bullet). Don't bring in Krillion's ocean terminology.
 
 ## Content
 

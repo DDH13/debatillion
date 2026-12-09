@@ -4,8 +4,8 @@ import {
   FLOOR_Y,
   GRID_H,
   GRID_W,
-  PODIUM_W,
-  PODIUM_X,
+  TROPHY_W,
+  TROPHY_X,
 
   STAIR_RIGHT,
   STEP_RISE,
@@ -17,8 +17,8 @@ import {
 import { TIERS } from "../game/tiers";
 
 /**
- * The climb to the podium. After an accepted answer, a little speaker carries it up a
- * staircase, one step per tier, and stops on the answer's tier. Best Speaker reaches the lectern.
+ * The climb to the trophy. After an accepted answer, a little speaker carries it up a
+ * staircase, one step per tier, and stops on the answer's tier. Silver Bullet reaches the trophy.
  * The same length whatever the tier, never skippable; with reduced motion it is over at once.
  */
 
@@ -31,9 +31,8 @@ const CAPTIONS: Record<number, string> = {
   1: "murmurs on the backbenches",
   2: "hear, hear!",
   3: "the gallery leans in",
-  4: "the Speaker looks up",
-  5: "order! order!",
-  6: "the house is on its feet",
+  4: "order! order!",
+  5: "the house is on its feet",
 };
 
 function prefersReducedMotion(): boolean {
@@ -101,16 +100,25 @@ function Climber({ f }: { f: RevealFrame }) {
   );
 }
 
-function Podium() {
+/** The prize on the top step: a gold cup on a plinth. */
+function Trophy() {
   const y = stepTop(TOP);
+  const x = TROPHY_X;
   return (
-    <g className="podium">
-      <rect x={PODIUM_X + 8} y={y - 11} width={1} height={4} fill="#7d8db0" />
-      <rect x={PODIUM_X + 7} y={y - 12} width={3} height={1} fill="#c9d1e0" />
-      <rect x={PODIUM_X} y={y - 6} width={PODIUM_W} height={6} fill="#4a3220" />
-      <rect x={PODIUM_X - 1} y={y - 7} width={PODIUM_W + 2} height={2} fill="#7a5532" />
-      <rect x={PODIUM_X} y={y - 4} width={PODIUM_W} height={1} fill="#ffd166" />
-      <rect x={PODIUM_X + 3} y={y - 3} width={PODIUM_W - 6} height={2} fill="#5a3d22" />
+    <g className="trophy">
+      <rect x={x} y={y - 3} width={TROPHY_W} height={3} fill="#4a3220" />
+      <rect x={x} y={y - 3} width={TROPHY_W} height={1} fill="#7a5532" />
+      <rect x={x + 2} y={y - 5} width={6} height={2} fill="#c99b3d" />
+      <rect x={x + 4} y={y - 8} width={2} height={3} fill="#ffd166" />
+      <rect x={x + 3} y={y - 9} width={4} height={1} fill="#c99b3d" />
+      <rect x={x + 1} y={y - 16} width={8} height={7} fill="#ffd166" />
+      <rect x={x} y={y - 16} width={10} height={1} fill="#fff3c4" />
+      <rect x={x - 1} y={y - 15} width={1} height={4} fill="#c99b3d" />
+      <rect x={x} y={y - 12} width={1} height={1} fill="#c99b3d" />
+      <rect x={x + 10} y={y - 15} width={1} height={4} fill="#c99b3d" />
+      <rect x={x + 9} y={y - 12} width={1} height={1} fill="#c99b3d" />
+      <rect x={x + 2} y={y - 15} width={1} height={4} fill="#fff3c4" />
+      <rect x={x + 7} y={y - 15} width={1} height={5} fill="#c99b3d" />
     </g>
   );
 }
@@ -182,7 +190,7 @@ export function PodiumClimb({
         ))}
         <rect x={STAIR_RIGHT - 1} y={stepTop(TOP)} width={1} height={FLOOR_Y - stepTop(TOP)} fill="#2a1f16" />
         <Climber f={f} />
-        <Podium />
+        <Trophy />
       </svg>
 
       {TIERS.map((t, i) => (
@@ -218,8 +226,8 @@ export function PodiumClimb({
             key={i}
             className="climb__spark"
             style={{
-              left: pct(PODIUM_X + PODIUM_W / 2 + (i - 2) * 6, GRID_W),
-              top: pct(stepTop(TOP) - 18 - (i % 2) * 5, GRID_H),
+              left: pct(TROPHY_X + TROPHY_W / 2 + (i - 2) * 6, GRID_W),
+              top: pct(stepTop(TOP) - 20 - (i % 2) * 5, GRID_H),
               animationDelay: `${i * 70}ms`,
             }}
           />

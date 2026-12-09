@@ -24,12 +24,12 @@ describe("PodiumClimb", () => {
     vi.unstubAllGlobals();
   });
 
-  it("draws six labelled steps, the podium and the man holding his answer", () => {
-    const { container } = render(<PodiumClimb answer="Lincoln-Douglas" tier="strong_case" onDone={() => {}} />);
-    for (const label of ["COMMON GROUND · 10", "FAIR POINT · 15", "STRONG CASE · 30", "RARE REBUTTAL · 60", "DEEP CUT · 85", "BEST SPEAKER · 100"]) {
+  it("draws five labelled steps, the trophy and the man holding his answer", () => {
+    const { container } = render(<PodiumClimb answer="Lincoln-Douglas" tier="rare_rebuttal" onDone={() => {}} />);
+    for (const label of ["STOCK ARGUMENT · 10", "FINE POINT · 30", "RARE REBUTTAL · 60", "ESOTERIC THEORY · 85", "SILVER BULLET · 100"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(container.querySelector(".podium")).not.toBeNull();
+    expect(container.querySelector(".trophy")).not.toBeNull();
     expect(container.querySelector(".climber")).not.toBeNull();
     expect(screen.getByText("“Lincoln-Douglas”")).toBeInTheDocument();
     expect(container.querySelector(".climb")).toHaveAttribute("aria-hidden", "true");
@@ -38,7 +38,7 @@ describe("PodiumClimb", () => {
 
   it("lights the steps in order up to the tier and no further", () => {
     const onProgress = vi.fn();
-    const { container } = render(<PodiumClimb answer="x" tier="strong_case" onDone={() => {}} onProgress={onProgress} />);
+    const { container } = render(<PodiumClimb answer="x" tier="rare_rebuttal" onDone={() => {}} onProgress={onProgress} />);
     const seen: number[][] = [];
     for (let ms = 0; ms <= REVEAL_RISE_MS + REVEAL_HOLD_MS; ms += 100) {
       act(() => vi.advanceTimersByTime(100));
@@ -50,8 +50,8 @@ describe("PodiumClimb", () => {
     expect(onProgress.mock.calls.map((c) => c[0])).toEqual([0, 1, 2, 3]);
   });
 
-  it("walks with alternating frames and arrives at the podium for Best Speaker", () => {
-    const { container } = render(<PodiumClimb answer="x" tier="best_speaker" onDone={() => {}} />);
+  it("walks with alternating frames and arrives at the trophy for Silver Bullet", () => {
+    const { container } = render(<PodiumClimb answer="x" tier="silver_bullet" onDone={() => {}} />);
     const frames = new Set<string>();
     for (let ms = 0; ms < 1200; ms += 33) {
       act(() => vi.advanceTimersByTime(33));
@@ -62,13 +62,13 @@ describe("PodiumClimb", () => {
     expect([...frames].some((f) => f.includes("climber--hop"))).toBe(true);
     act(() => vi.advanceTimersByTime(REVEAL_RISE_MS));
     expect(climber(container)).toContain("climber--arrive");
-    expect(lit(container)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(lit(container)).toEqual([1, 2, 3, 4, 5]);
     expect(container.querySelector(".climb")).toHaveClass("is-best");
   });
 
   it("finishes once after the climb and the hold, and can't be skipped", () => {
     const onDone = vi.fn();
-    const { container } = render(<PodiumClimb answer="x" tier="common_ground" onDone={onDone} />);
+    const { container } = render(<PodiumClimb answer="x" tier="stock_argument" onDone={onDone} />);
     act(() => vi.advanceTimersByTime(800));
     fireEvent.click(container.querySelector(".climb")!);
     fireEvent.keyDown(document.body, { key: "Enter" });
@@ -84,7 +84,7 @@ describe("PodiumClimb", () => {
   it("with reduced motion it finishes straight away", () => {
     stubReducedMotion(true);
     const onDone = vi.fn();
-    render(<PodiumClimb answer="x" tier="deep_cut" onDone={onDone} />);
+    render(<PodiumClimb answer="x" tier="esoteric_theory" onDone={onDone} />);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 });

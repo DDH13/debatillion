@@ -95,6 +95,12 @@ export interface PromptResult {
   gem: string | null;
 }
 
+export interface HouseStanding {
+  players: number;
+  better_than: number;
+  buckets: number[];
+}
+
 export interface PlayResults {
   play_id: string;
   round: RoundOut;
@@ -103,6 +109,7 @@ export interface PlayResults {
   prompts: PromptResult[];
   share_text: string;
   streak: number | null;
+  house: HouseStanding;
 }
 
 export interface Logbook {

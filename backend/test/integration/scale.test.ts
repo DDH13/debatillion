@@ -101,12 +101,12 @@ describe("at scale", () => {
     expect(r.body).toEqual({ round_id: roundId, plays_rescored: 200 });
 
     const expected: Record<string, [string, number]> = {
-      Alpha: ["common_ground", 10],
-      Bravo: ["fair_point", 15],
-      Charlie: ["strong_case", 30],
-      Delta: ["rare_rebuttal", 60],
-      Echo: ["deep_cut", 85],
-      Foxtrot: ["best_speaker", 100],
+      Alpha: ["stock_argument", 10], // percentile 0
+      Bravo: ["fine_point", 30], // 0.5
+      Charlie: ["rare_rebuttal", 60], // 0.75
+      Delta: ["esoteric_theory", 85], // 0.9
+      Echo: ["esoteric_theory", 85], // 0.975
+      Foxtrot: ["silver_bullet", 100], // 0.995
     };
     const rows = (
       await env.DB.prepare(

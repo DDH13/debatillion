@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { pyRound } from "../../src/services/errors";
 import { normalize } from "../../src/services/normalize";
 import {
-  BEST_SPEAKER,
-  COMMON_GROUND,
-  DEEP_CUT,
-  FAIR_POINT,
+  ESOTERIC_THEORY,
+  FINE_POINT,
   RARE_REBUTTAL,
   scoreAnswer,
-  STRONG_CASE,
+  SILVER_BULLET,
+  STOCK_ARGUMENT,
   TIERS,
   tierFor,
 } from "../../src/services/scoring";
@@ -43,51 +42,46 @@ describe("normalize", () => {
 
 describe("scoring", () => {
   it.each([
-    [0.0, COMMON_GROUND],
-    [0.3999, COMMON_GROUND],
-    [0.4, FAIR_POINT],
-    [0.5999, FAIR_POINT],
-    [0.6, STRONG_CASE],
-    [0.7999, STRONG_CASE],
-    [0.8, RARE_REBUTTAL],
-    [0.9199, RARE_REBUTTAL],
-    [0.92, DEEP_CUT],
-    [0.9799, DEEP_CUT],
-    [0.98, BEST_SPEAKER],
-    [1.0, BEST_SPEAKER],
+    [0.0, STOCK_ARGUMENT],
+    [0.3999, STOCK_ARGUMENT],
+    [0.4, FINE_POINT],
+    [0.6999, FINE_POINT],
+    [0.7, RARE_REBUTTAL],
+    [0.8999, RARE_REBUTTAL],
+    [0.9, ESOTERIC_THEORY],
+    [0.9799, ESOTERIC_THEORY],
+    [0.98, SILVER_BULLET],
+    [1.0, SILVER_BULLET],
   ])("tier boundary %d", (percentile, tier) => {
     expect(tierFor(percentile)).toBe(tier);
   });
 
   it("has the tier points, labels and squares", () => {
-    expect(TIERS.map((t) => t.points)).toEqual([10, 15, 30, 60, 85, 100]);
+    expect(TIERS.map((t) => t.points)).toEqual([10, 30, 60, 85, 100]);
     expect(TIERS.map((t) => t.label)).toEqual([
-      "Common Ground",
-      "Fair Point",
-      "Strong Case",
+      "Stock Argument",
+      "Fine Point",
       "Rare Rebuttal",
-      "Deep Cut",
-      "Best Speaker",
+      "Esoteric Theory",
+      "Silver Bullet",
     ]);
-    expect(new Set(TIERS.map((t) => t.square)).size).toBe(6);
+    expect(new Set(TIERS.map((t) => t.square)).size).toBe(5);
   });
 
   const DIST = new Map([
     [1, 100],
-    [2, 50],
+    [2, 60],
     [3, 30],
-    [4, 15],
-    [5, 4],
-    [6, 1],
+    [4, 8],
+    [5, 2],
   ]); // sums to 200
 
   it.each([
-    [1, COMMON_GROUND, 0.0],
-    [2, FAIR_POINT, 0.5],
-    [3, STRONG_CASE, 0.75],
-    [4, RARE_REBUTTAL, 0.9],
-    [5, DEEP_CUT, 0.975],
-    [6, BEST_SPEAKER, 0.995],
+    [1, STOCK_ARGUMENT, 0.0],
+    [2, FINE_POINT, 0.5],
+    [3, RARE_REBUTTAL, 0.8],
+    [4, ESOTERIC_THEORY, 0.95],
+    [5, SILVER_BULLET, 0.99],
   ])("scores answer %d by rarity", (answerId, tier, percentile) => {
     const score = scoreAnswer(DIST, answerId, 200, 30);
     expect(score.tier).toBe(tier);
@@ -102,15 +96,15 @@ describe("scoring", () => {
       [2, 10],
       [3, 1],
     ]);
-    expect(scoreAnswer(dist, 1, 21, 0).tier).toBe(COMMON_GROUND);
-    expect(scoreAnswer(dist, 2, 21, 0).tier).toBe(COMMON_GROUND);
+    expect(scoreAnswer(dist, 1, 21, 0).tier).toBe(STOCK_ARGUMENT);
+    expect(scoreAnswer(dist, 2, 21, 0).tier).toBe(STOCK_ARGUMENT);
     expect(scoreAnswer(dist, 3, 21, 0).percentile).toBeCloseTo(20 / 21);
   });
 
-  it("is provisional and capped at Deep Cut below min_sample", () => {
-    const score = scoreAnswer(DIST, 6, 29, 30);
+  it("is provisional and capped at Esoteric Theory below min_sample", () => {
+    const score = scoreAnswer(DIST, 5, 29, 30);
     expect(score.provisional).toBe(true);
-    expect(score.tier).toBe(DEEP_CUT);
+    expect(score.tier).toBe(ESOTERIC_THEORY);
   });
 
   it("gives a fair start through priors", () => {
@@ -119,11 +113,11 @@ describe("scoring", () => {
       [2, 10],
       [3, 1],
     ]);
-    expect(scoreAnswer(dist, 3, 1, 30).tier).toBe(DEEP_CUT);
+    expect(scoreAnswer(dist, 3, 1, 30).tier).toBe(ESOTERIC_THEORY);
   });
 
   it("handles an empty distribution", () => {
-    expect(scoreAnswer(new Map(), 1, 0, 30).tier).toBe(COMMON_GROUND);
+    expect(scoreAnswer(new Map(), 1, 0, 30).tier).toBe(STOCK_ARGUMENT);
   });
 });
 
@@ -165,17 +159,17 @@ describe("streaks", () => {
 
 describe("share text", () => {
   it("has one square per prompt and the streak", () => {
-    const keys = ["rare_rebuttal", "strong_case", null, "deep_cut", "best_speaker", "fair_point", "common_ground"];
-    expect(shareText("Debatillion #42", keys, 385, 5)).toBe("Debatillion #42 🟨🟦⬛🟥🟪🟩⬜ 385 pts 🔥5");
+    const keys = ["rare_rebuttal", "esoteric_theory", null, "silver_bullet", "fine_point", "stock_argument", "rare_rebuttal"];
+    expect(shareText("Debatillion #42", keys, 345, 5)).toBe("Debatillion #42 🟦🟪⬛🟨🟩⬜🟦 345 pts 🔥5");
   });
 
   it("has no flame without a streak", () => {
     expect(shareText("Debatillion Unlimited", [null, null], 0)).toBe("Debatillion Unlimited ⬛⬛ 0 pts");
-    expect(shareText("Debatillion #1", ["common_ground"], 10, 0)).not.toContain("🔥");
+    expect(shareText("Debatillion #1", ["stock_argument"], 10, 0)).not.toContain("🔥");
   });
 
   it("squares", () => {
-    expect(squares(Array(7).fill("common_ground"))).toBe("⬜".repeat(7));
+    expect(squares(Array(7).fill("stock_argument"))).toBe("⬜".repeat(7));
   });
 });
 
