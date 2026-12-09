@@ -210,6 +210,36 @@ describe("playMachine", () => {
     expect(rejected.phase).toMatchObject({ kind: "answering", passing: true, expired: true });
   });
 
+  it("expiry with an answer typed sends it instead of passing", () => {
+    let s = answering(1);
+    s = playReducer(s, { type: "EXPIRED", text: "  Straw man " });
+    expect(s.phase).toMatchObject({ kind: "answering", submitting: true, passing: false, expireAfterSubmit: true, pendingSubmit: { text: "Straw man" } });
+    const accepted = playReducer(s, {
+      type: "ANSWER_RESULT", text: "Straw man",
+      result: { status: "accepted", seconds_remaining: 0, answer: "Straw man", tier: "fine_point", tier_label: "Fine Point", points: 30, provisional: false },
+    });
+    expect(accepted.phase).toMatchObject({ kind: "resolved", result: { outcome: "answered", points: 30 } });
+    for (const result of [
+      { status: "rejected" as const, seconds_remaining: 0 },
+      { status: "suggestion" as const, seconds_remaining: 0, suggestion: "Strawman", suggestion_answer_id: 3 },
+    ]) {
+      const missed = playReducer(s, { type: "ANSWER_RESULT", text: "Straw man", result });
+      expect(missed.phase).toMatchObject({ kind: "answering", passing: true, expired: true, feedback: { kind: "none" } });
+    }
+  });
+
+  it("expiry with an empty box, or only spaces, passes", () => {
+    for (const text of [undefined, "", "   "]) {
+      const s = playReducer(answering(1), { type: "EXPIRED", text });
+      expect(s.phase).toMatchObject({ kind: "answering", passing: true, expired: true, submitting: false });
+    }
+  });
+
+  it("expiry never sends a fishing word: it passes", () => {
+    const s = playReducer(answering(1), { type: "EXPIRED", text: "Ronos" });
+    expect(s.phase).toMatchObject({ kind: "answering", passing: true, expired: true, pendingSubmit: null });
+  });
+
   it("not_found on a later serve goes to finishing (the round is shorter than recorded)", () => {
     let s = initPlay({ promptCount: null, decision: { action: "ready", position: 4, skipResolved: false } });
     s = playReducer(s, { type: "NEXT" });
