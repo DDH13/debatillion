@@ -13,6 +13,7 @@
  *         pack: fallacies           # optional
  *         status: approved          # draft | approved | retired (default approved)
  *         min_sample: 30            # optional
+ *         short_names: true         # optional, for answers that are names (see deriveShortNames)
  *         answers:
  *           - Straw man             # plain string, or:
  *           - text: Ad hominem
@@ -72,10 +73,12 @@ interface AnswerSpec {
   prior: number;
   gem: boolean;
   trivia: string | null;
+  /** Normalised one-word aliases derived for a `short_names` prompt. */
+  derived: string[];
 }
 
 function answerSpec(raw: unknown): AnswerSpec {
-  if (typeof raw === "string") return { text: raw, aliases: [], prior: 0, gem: false, trivia: null };
+  if (typeof raw === "string") return { text: raw, aliases: [], prior: 0, gem: false, trivia: null, derived: [] };
   if (isMapping(raw) && raw.text) {
     const trivia = raw.trivia ? pyStr(raw.trivia).trim() || null : null;
     return {
@@ -84,12 +87,45 @@ function answerSpec(raw: unknown): AnswerSpec {
       prior: toInt(raw.prior ?? 0, pyStr(raw.text)),
       gem: Boolean(raw.gem ?? false),
       trivia,
+      derived: [],
     };
   }
   throw new ContentImportError(`invalid answer entry: ${pyRepr(raw)}`);
 }
 
 const STATUSES = new Set(["draft", "approved", "retired"]);
+
+/** Words that don't identify a school or a person on their own. */
+const GENERIC_NAME_WORDS = new Set([
+  "school", "schools", "college", "international", "vidyalaya", "vidyalayam", "balika", "maha",
+  "girls", "boys", "high", "convent", "ladies", "national", "central", "collegiate", "academy",
+  "institute", "university", "preparatory", "preperatory", "primary", "saint", "st", "s",
+  "of", "and", "de", "da", "van", "von",
+  // surnames too common to identify one person
+  "silva", "perera", "fernando",
+]);
+
+/**
+ * For a `short_names` prompt, give each answer one-word aliases for its distinctive words,
+ * so "Wycherly" finds "Wycherly International School" and "Chanidu" finds "Chanidu Ratnayake".
+ * A word is distinctive if it is not generic, has at least 4 letters, and comes from only
+ * one answer of the prompt. Derived aliases never override an explicit one.
+ */
+function deriveShortNames(specs: AnswerSpec[], explicit: ReadonlySet<string>): void {
+  const words = specs.map(
+    (spec) =>
+      new Set(
+        [spec.text, ...spec.aliases]
+          .flatMap((a) => normalize(a).split(" "))
+          .filter((w) => w.length >= 4 && !GENERIC_NAME_WORDS.has(w)),
+      ),
+  );
+  const answersUsing = new Map<string, number>();
+  for (const set of words) for (const w of set) answersUsing.set(w, (answersUsing.get(w) ?? 0) + 1);
+  specs.forEach((spec, i) => {
+    spec.derived = [...words[i]].filter((w) => answersUsing.get(w) === 1 && !explicit.has(w));
+  });
+}
 
 /** Validate everything first, then write it all in one atomic batch. */
 export async function importContent(db: D1Database, data: Doc): Promise<ImportReport> {
@@ -115,7 +151,15 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
   }
 
   // Validate prompts, then load what already exists for them.
-  const prompts: { text: string; rules: unknown; pack: string | null; status: string; minSample: number; specs: AnswerSpec[] }[] = [];
+  const prompts: {
+    text: string;
+    rules: unknown;
+    pack: string | null;
+    status: string;
+    minSample: number;
+    shortNames: boolean;
+    specs: AnswerSpec[];
+  }[] = [];
   for (const raw of list(data.prompts)) {
     const r = isMapping(raw) ? raw : {};
     const text = pyStr(r.text ?? "").trim();
@@ -138,6 +182,8 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
         }
       }
     }
+    const shortNames = Boolean(r.short_names ?? false);
+    if (shortNames) deriveShortNames(specs, new Set(owner.keys()));
 
     const pack = r.pack ? pyStr(r.pack) : null;
     if (pack && !knownPacks.has(pack)) throw new ContentImportError(`${pyRepr(text)}: unknown pack ${pyRepr(pack)}`);
@@ -145,7 +191,7 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
     if (typeof status !== "string" || !STATUSES.has(status)) {
       throw new ContentImportError(`${pyRepr(text)}: invalid status ${pyRepr(r.status)}`);
     }
-    prompts.push({ text, rules: r.rules ?? null, pack, status, minSample: toInt(r.min_sample ?? 30, text), specs });
+    prompts.push({ text, rules: r.rules ?? null, pack, status, minSample: toInt(r.min_sample ?? 30, text), shortNames, specs });
   }
 
   const texts = [...new Set(prompts.map((p) => p.text))];
@@ -185,7 +231,14 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
       report.prompts_created += 1;
       promptSeen.add(p.text);
     }
-    promptRows.push({ text: p.text, rules: p.rules, status: p.status, min_sample: p.minSample, pack: p.pack });
+    promptRows.push({
+      text: p.text,
+      rules: p.rules,
+      status: p.status,
+      min_sample: p.minSample,
+      short_names: p.shortNames ? 1 : 0,
+      pack: p.pack,
+    });
     if (!aliasOwner.has(p.text)) aliasOwner.set(p.text, new Map());
     const owners = aliasOwner.get(p.text)!;
     for (const spec of p.specs) {
@@ -195,14 +248,15 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
         answerSeen.add(key);
       }
       answerRows.push({ prompt: p.text, text: spec.text, prior: spec.prior, gem: spec.gem, trivia: spec.trivia });
-      for (const alias of new Set([spec.text, ...spec.aliases].map(normalize))) {
+      const derived = new Set(spec.derived);
+      for (const alias of new Set([...[spec.text, ...spec.aliases].map(normalize), ...spec.derived])) {
         if (!alias) continue;
         const current = owners.get(alias);
         if (current === undefined) {
           owners.set(alias, spec.text);
           aliasRows.push({ prompt: p.text, answer: spec.text, alias });
           report.aliases_created += 1;
-        } else if (current !== spec.text) {
+        } else if (current !== spec.text && !derived.has(alias)) {
           report.warnings.push(`${pyRepr(p.text)}: alias ${pyRepr(alias)} already belongs to another answer; skipped`);
         }
       }
@@ -221,12 +275,12 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
     ),
     q(
       db,
-      `INSERT INTO prompts (text, rules_note, status, min_sample, pack_id)
+      `INSERT INTO prompts (text, rules_note, status, min_sample, short_names, pack_id)
        SELECT j.value ->> 'text', j.value ->> 'rules', j.value ->> 'status', j.value ->> 'min_sample',
-              (SELECT id FROM packs WHERE slug = j.value ->> 'pack')
+              j.value ->> 'short_names', (SELECT id FROM packs WHERE slug = j.value ->> 'pack')
          FROM json_each(?) j WHERE true
        ON CONFLICT (text) DO UPDATE SET rules_note = excluded.rules_note, status = excluded.status,
-              min_sample = excluded.min_sample, pack_id = excluded.pack_id`,
+              min_sample = excluded.min_sample, short_names = excluded.short_names, pack_id = excluded.pack_id`,
       jsonList(promptRows),
     ),
     q(
