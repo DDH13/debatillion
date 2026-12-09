@@ -426,6 +426,33 @@ export interface PromptResult {
   gem: string | null;
 }
 
+/** How this play's total compares with everyone who finished the same round. */
+export interface HouseStanding {
+  /** Finished plays of the round, this one included. */
+  players: number;
+  /** Share of the other players whose total is strictly lower (0 when alone). */
+  better_than: number;
+  /** Count of finished totals in HOUSE_BUCKETS equal bins over 0…prompt_count × 100. */
+  buckets: number[];
+}
+
+export const HOUSE_BUCKETS = 14;
+
+export function houseStanding(totals: { t: number; n: number }[], yours: number, promptCount: number): HouseStanding {
+  const max = Math.max(1, promptCount * 100);
+  const buckets = new Array<number>(HOUSE_BUCKETS).fill(0);
+  let players = 0;
+  let lower = 0;
+  for (const { t, n } of totals) {
+    players += n;
+    if (t < yours) lower += n;
+    const b = Math.min(HOUSE_BUCKETS - 1, Math.max(0, Math.floor((t / max) * HOUSE_BUCKETS)));
+    buckets[b] += n;
+  }
+  const others = players - 1;
+  return { players, better_than: others > 0 ? pyRound(lower / others, 4) : 0, buckets };
+}
+
 export interface PlayResults {
   play_id: string;
   round: RoundOut;
@@ -434,6 +461,7 @@ export interface PlayResults {
   prompts: PromptResult[];
   share_text: string;
   streak: number | null;
+  house: HouseStanding;
 }
 
 function roundTitle(round: RoundRow, countsForStreak: boolean, packTitle: string | null): string {
@@ -486,6 +514,12 @@ export async function playResults(ctx: Ctx, playerId: string, playId: string, to
     ),
     q(db, "SELECT * FROM player_stats WHERE player_id = ?", playerId),
     roundOutStmt(db, play.round_id, playerId),
+    q(
+      db,
+      `SELECT coalesce(final_total_points, total_points) AS t, count(*) AS n
+         FROM plays WHERE round_id = ? AND finished_at IS NOT NULL GROUP BY t`,
+      play.round_id,
+    ),
   ]);
   const round = rows<RoundRow & { pack_title: string | null }>(results, 0)[0];
   const answers = byPosition(rows<PlayAnswerRow & { answer_text: string | null; answer_count: number }>(results, 2) as PlayAnswerRow[]);
@@ -540,5 +574,6 @@ export async function playResults(ctx: Ctx, playerId: string, playId: string, to
     prompts,
     share_text: shareText(roundTitle(round, countsForStreak, round.pack_title), tierKeys, totalPoints, streak),
     streak,
+    house: houseStanding(rows<{ t: number; n: number }>(results, 6), totalPoints, prompts.length),
   };
 }

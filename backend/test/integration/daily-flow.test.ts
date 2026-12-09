@@ -47,7 +47,7 @@ describe("daily flow", () => {
     expect([r.status, r.answer, r.tier, r.points, r.provisional]).toEqual([
       "accepted",
       "Straw man",
-      "common_ground",
+      "stock_argument",
       10,
       true,
     ]);
@@ -72,7 +72,7 @@ describe("daily flow", () => {
     for (let pos = 4; pos <= 7; pos++) {
       await client.post(`${play}/prompts/${pos}/serve`, { headers: me });
       r = (await client.post(`${play}/prompts/${pos}/answer`, { json: { text: "whataboutism" }, headers: me })).body;
-      expect([r.status, r.answer, r.tier]).toEqual(["accepted", "Tu quoque", "deep_cut"]); // rare thanks to the priors
+      expect([r.status, r.answer, r.tier]).toEqual(["accepted", "Tu quoque", "esoteric_theory"]); // rare thanks to the priors
     }
 
     const results = (await client.post(`${play}/finish`, { headers: me })).body;
@@ -89,7 +89,7 @@ describe("daily flow", () => {
     expect(results.prompts[0].your_answer).toBe("Straw man");
     expect(results.prompts[0].gem).toBe("Red herring");
     expect(results.prompts[0].top_answers).toEqual([{ answer: "Straw man", count: 1, share: 1 }]);
-    expect(results.share_text).toBe("Debatillion #1 ⬜⬛⬛🟥🟥🟥🟥 350 pts 🔥1");
+    expect(results.share_text).toBe("Debatillion #1 ⬜⬛⬛🟪🟪🟪🟪 350 pts 🔥1");
     expect(results.share_text).not.toContain("Straw man");
     expect(results.streak).toBe(1);
 

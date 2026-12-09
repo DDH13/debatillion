@@ -4,7 +4,7 @@ function norm(s: string | null) {
   return (s ?? "").trim().toLowerCase();
 }
 
-export function TopAnswers({ answers, yours }: { answers: TopAnswer[]; yours: string | null }) {
+export function TopAnswers({ answers, yours, color }: { answers: TopAnswer[]; yours: string | null; color?: string }) {
   if (!answers.length) return <p className="muted">No votes counted yet.</p>;
   const max = Math.max(...answers.map((a) => a.share), 0.0001);
   return (
@@ -18,7 +18,7 @@ export function TopAnswers({ answers, yours }: { answers: TopAnswer[]; yours: st
               {mine && " ◀ you"}
             </span>
             <span className="top__bar">
-              <span style={{ width: `${(a.share / max) * 100}%` }} />
+              <span style={{ width: `${(a.share / max) * 100}%`, ...(mine && color ? { background: color } : {}) }} />
             </span>
             <span className="top__pct">{Math.round(a.share * 100)}%</span>
           </li>

@@ -7,13 +7,15 @@ import { FuseBar } from "../components/FuseBar";
 import { Loading } from "../components/Loading";
 import { PixelButton } from "../components/PixelButton";
 import { PodiumClimb } from "../components/PodiumClimb";
-import { PodiumMeter } from "../components/PodiumMeter";
+import { AscentRail } from "../components/AscentRail";
+import { AscentScene } from "../components/AscentScene";
 import { TellingOff } from "../components/TellingOff";
 import { TierStamp } from "../components/TierStamp";
 import { initPlay, playReducer } from "../game/playMachine";
 import { forgetActivePlay, loadProgress, markResolved, markServing, progressTotal, resumeDecision } from "../game/progress";
 import { tickedPoints, tierIndex } from "../game/reveal";
 import { maxPoints } from "../game/tiers";
+import { ascentProgress } from "../game/ascent";
 import { useCountdown } from "../game/useCountdown";
 
 export function Play() {
@@ -193,7 +195,13 @@ function PlayRound({ playId }: { playId: string }) {
       </span>
     </div>
   );
-  const meter = <PodiumMeter total={shownTotal} max={max} />;
+  // The backdrop climbs the house with the votes, and the rail beside it says how far.
+  const meter = (
+    <>
+      <AscentScene progress={ascentProgress(shownTotal, max)} />
+      <AscentRail total={shownTotal} max={max} />
+    </>
+  );
 
   if (phase.kind === "error") {
     return (

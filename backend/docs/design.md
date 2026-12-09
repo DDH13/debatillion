@@ -34,14 +34,14 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 - An answer that isn't on the prompt's list is refused with no penalty, and the clock keeps running.
 - When an answer is close to a valid one but misspelled, the server suggests the correct answer and the player confirms it.
 - Pass or timeout scores 0. Speed earns no points.
-- Score depends on rarity: the share of all answers to that prompt that were more popular than yours. There are 6 tiers worth 10/15/30/60/85/100 points.
+- Score depends on rarity: the share of all answers to that prompt that were more popular than yours. There are 5 tiers worth 10/30/60/85/100 points.
 - A daily streak. A logbook with dives played, average and best score.
 - A share grid of coloured squares that doesn't reveal answers.
 - An archive of past rounds. Playing one doesn't extend the streak, and it is scored against everyone who played that prompt.
 - Themed packs and an unlimited mode (7 random prompts each time).
 - A daily "gem" answer chosen by the curator and shown on the results screen.
 
-**Original theming (my call):** the mechanics are the same, but the names and look are Debatillion's own. Krillion's ocean theme (Plankton, depth in metres, "One in a krillion") is not used. The tiers are Common Ground 10 → Fair Point 15 → Strong Case 30 → Rare Rebuttal 60 → Deep Cut 85 → Best Speaker 100. A round is called a "Round", not a "Dive".
+**Original theming (my call):** the mechanics are the same, but the names and look are Debatillion's own. Krillion's ocean theme (Plankton, depth in metres, "One in a krillion") is not used. The tiers are Stock Argument 10 → Fine Point 30 → Rare Rebuttal 60 → Esoteric Theory 85 → Silver Bullet 100. A round is called a "Round", not a "Dive".
 
 **Non-goals for v1:** multiplayer rooms or a party mode, OAuth or Google account linking, purchases and ads, the frontend, and a reverse mode where common answers win. The schema leaves room for these (an `auth_identities` table and more `round_kind` values can be added later).
 **Anti-goals:** trusting the client's clock, putting answers in the share text, scoring answers that aren't on the curated list.
@@ -71,11 +71,11 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 ## Core logic (`src/debatillion/services/`)
 - **`normalize.py`**: NFKD unaccent, casefold, strip punctuation and articles, collapse whitespace. The same function is used when importing aliases and when matching input.
 - **`matching.py`**: (1) exact match on `(prompt_id, alias_norm)`; (2) otherwise the best pg_trgm `similarity()` match above 0.55 → return `suggestion{answer_id, display_text}`; (3) otherwise `rejected`.
-- **`scoring.py`**: `effective(a) = prior_count + count`. `percentile = Σ effective of answers with a higher count / Σ effective of all answers`. Tier thresholds are configurable constants: <0.40 Common Ground, <0.60 Fair Point, <0.80 Strong Case, <0.92 Rare Rebuttal, <0.98 Deep Cut, ≥0.98 Best Speaker. Best Speaker also needs `total ≥ min_sample`; below that a score is marked `provisional`. The `answer_stats` upsert (`count = count + 1`) and the read of the distribution happen in one transaction.
+- **`scoring.py`**: `effective(a) = prior_count + count`. `percentile = Σ effective of answers with a higher count / Σ effective of all answers`. Tier thresholds are configurable constants: <0.40 Stock Argument, <0.70 Fine Point, <0.90 Rare Rebuttal, <0.98 Esoteric Theory, ≥0.98 Silver Bullet. Silver Bullet also needs `total ≥ min_sample`; below that a score is marked `provisional`. The `answer_stats` upsert (`count = count + 1`) and the read of the distribution happen in one transaction.
 - **`clock.py`**: the server stamps `served_at`. An answer submitted after `served_at + 25 s + 2 s grace` is recorded as `timed_out`. The clock can be overridden in tests.
 - **`streaks.py`**: when a daily play finishes (`counts_for_streak`), the streak continues if `last_daily_date == round_date - 1`, otherwise it resets to 1. Plays of archive, pack or unlimited rounds never change the streak.
 - **`rescore.py`**: run after a day closes. It recomputes `final_points` for that day's daily plays from the settled distribution, so early players aren't scored against a near-empty pool. The logbook uses `final_points` when it is set and `points` otherwise.
-- **`share.py`**: builds text like `Debatillion #42 🟨🟦⬛🟥🟪🟩⬜ 385 pts 🔥5`, one square per tier and one for a miss.
+- **`share.py`**: builds text like `Debatillion #42 🟦🟪⬛🟨🟩⬜🟦 345 pts 🔥5`, one square per tier and one for a miss.
 
 ## API (`/v1`, a bearer device token identifies the player)
 - `POST /players`: create an anonymous player and return a token once.
@@ -85,7 +85,7 @@ Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](
 - `POST /plays/{id}/prompts/{pos}/serve`: return the prompt text and rules, and start the clock.
 - `POST /plays/{id}/prompts/{pos}/answer {text, confirm_answer_id?}` → `accepted{tier,points,provisional}` | `suggestion` | `rejected` | `timed_out`. Can be retried until accepted or until time runs out.
 - `POST /plays/{id}/prompts/{pos}/pass`
-- `POST /plays/{id}/finish` and `GET /plays/{id}/results`: per prompt, your answer, its tier and count, the top 5 answers with their shares, and the gem; also the share text.
+- `POST /plays/{id}/finish` and `GET /plays/{id}/results`: per prompt, your answer, its tier and count, the top 5 answers with their shares, and the gem; also the share text and `house`: how many finished the round, the share of the others you beat (`better_than`), and 14 buckets of their totals for a histogram.
 - `GET /me/logbook`: streak, rounds played, average, best.
 - Admin (an `X-Admin-Key` env secret): `POST /admin/prompts/import` (YAML/JSON), `POST /admin/rounds/schedule?days=N`, `POST /admin/rounds/{id}/rescore`, plus content CRUD (`/admin/prompts`, `/admin/answers`) and per-prompt CSV answer import for the UI's admin console.
 

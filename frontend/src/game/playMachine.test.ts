@@ -57,11 +57,11 @@ describe("playMachine", () => {
     s = playReducer(s, {
       type: "ANSWER_RESULT",
       text: "BP",
-      result: { status: "accepted", seconds_remaining: 12, answer: "British Parliamentary", tier: "strong_case", tier_label: "Strong Case", points: 30, provisional: true },
+      result: { status: "accepted", seconds_remaining: 12, answer: "British Parliamentary", tier: "rare_rebuttal", tier_label: "Rare Rebuttal", points: 60, provisional: true },
     });
-    expect(s.phase).toMatchObject({ kind: "resolved", position: 1, result: { tier: "strong_case", points: 30, provisional: true, answer: "British Parliamentary", outcome: "answered" } });
-    expect(s.total).toBe(30);
-    expect(s.tiers[0]).toBe("strong_case");
+    expect(s.phase).toMatchObject({ kind: "resolved", position: 1, result: { tier: "rare_rebuttal", points: 60, provisional: true, answer: "British Parliamentary", outcome: "answered" } });
+    expect(s.total).toBe(60);
+    expect(s.tiers[0]).toBe("rare_rebuttal");
   });
 
   it("rejected keeps the clock and the prompt open, with no penalty", () => {
@@ -133,9 +133,9 @@ describe("playMachine", () => {
   });
 
   it("serving an already-closed prompt shows it as resolved, with known points from the device", () => {
-    let s = initPlay({ promptCount: 7, decision: { action: "serve", position: 2 }, known: { 2: { tier: "deep_cut", points: 85 } }, total: 85 });
+    let s = initPlay({ promptCount: 7, decision: { action: "serve", position: 2 }, known: { 2: { tier: "esoteric_theory", points: 85 } }, total: 85 });
     s = playReducer(s, { type: "SERVED", prompt: served(2, { outcome: "answered", seconds_remaining: 0 }), now: NOW });
-    expect(s.phase).toMatchObject({ kind: "resolved", position: 2, result: { outcome: "answered", tier: "deep_cut", points: 85 }, reveal: false });
+    expect(s.phase).toMatchObject({ kind: "resolved", position: 2, result: { outcome: "answered", tier: "esoteric_theory", points: 85 }, reveal: false });
     expect(s.total).toBe(85); // not double-counted
   });
 
@@ -162,14 +162,14 @@ describe("playMachine", () => {
   });
 
   it("an accept for a prompt already counted on this device does not replay the climb", () => {
-    let s = initPlay({ promptCount: 7, decision: { action: "serve", position: 1 }, known: { 1: { tier: "fair_point", points: 15 } }, total: 15 });
+    let s = initPlay({ promptCount: 7, decision: { action: "serve", position: 1 }, known: { 1: { tier: "fine_point", points: 30 } }, total: 30 });
     s = playReducer(s, { type: "SERVED", prompt: served(1), now: NOW });
     s = playReducer(s, {
       type: "ANSWER_RESULT", text: "x",
-      result: { status: "accepted", seconds_remaining: 3, answer: "X", tier: "fair_point", tier_label: "Fair Point", points: 15, provisional: false },
+      result: { status: "accepted", seconds_remaining: 3, answer: "X", tier: "fine_point", tier_label: "Fine Point", points: 30, provisional: false },
     });
     expect(s.phase).toMatchObject({ kind: "resolved", reveal: false });
-    expect(s.total).toBe(15);
+    expect(s.total).toBe(30);
   });
 
   it("play_finished goes to results", () => {
@@ -203,9 +203,9 @@ describe("playMachine", () => {
     expect(s.phase).toMatchObject({ kind: "answering", passing: false });
     const accepted = playReducer(s, {
       type: "ANSWER_RESULT", text: "x",
-      result: { status: "accepted", seconds_remaining: 0, answer: "X", tier: "fair_point", tier_label: "Fair Point", points: 15, provisional: false },
+      result: { status: "accepted", seconds_remaining: 0, answer: "X", tier: "fine_point", tier_label: "Fine Point", points: 30, provisional: false },
     });
-    expect(accepted.phase).toMatchObject({ kind: "resolved", result: { points: 15 } });
+    expect(accepted.phase).toMatchObject({ kind: "resolved", result: { points: 30 } });
     const rejected = playReducer(s, { type: "ANSWER_RESULT", text: "x", result: { status: "rejected", seconds_remaining: 0 } });
     expect(rejected.phase).toMatchObject({ kind: "answering", passing: true, expired: true });
   });
