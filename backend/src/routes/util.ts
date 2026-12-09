@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono";
-import type { z } from "zod";
+import type { z } from "zod/mini";
 import type { Ctx, Env } from "../env";
 import { HttpError } from "../services/errors";
 import { touchPlayer } from "../services/players";
@@ -46,7 +46,7 @@ export function boolQuery(c: C, name: string, fallback: boolean): boolean {
 }
 
 /** Parse and validate a JSON body. With `optional`, an empty body gives null. */
-export async function jsonBody<T extends z.ZodType>(c: C, schema: T, optional = false): Promise<z.infer<T> | null> {
+export async function jsonBody<T extends z.ZodMiniType>(c: C, schema: T, optional = false): Promise<z.infer<T> | null> {
   const text = await c.req.text();
   if (!text.trim()) {
     if (optional) return null;
@@ -63,7 +63,7 @@ export async function jsonBody<T extends z.ZodType>(c: C, schema: T, optional = 
   if (!parsed.success) {
     throw new HttpError(
       422,
-      parsed.error.issues.map((i) => ({ type: i.code, loc: ["body", ...i.path.map(String)], msg: i.message })),
+      parsed.error.issues.map((i: z.core.$ZodIssue) => ({ type: i.code, loc: ["body", ...i.path.map(String)], msg: i.message })),
     );
   }
   return parsed.data;

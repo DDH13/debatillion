@@ -20,7 +20,7 @@ describe("matching parity with pg_trgm", () => {
         p.id,
       ]),
     );
-    const cases = golden.match as Record<string, [string, string, string | null][]>;
+    const cases = golden.match as unknown as Record<string, [string, string, string | null][]>;
     const mismatches = [];
     let checked = 0;
     for (const [prompt, inputs] of Object.entries(cases)) {
