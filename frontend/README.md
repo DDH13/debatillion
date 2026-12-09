@@ -1,6 +1,6 @@
 # Debatillion UI
 
-The web client for [Debatillion](../debatillion), a daily debate-trivia round. Every day all
+The web client for [Debatillion](../backend), a daily debate-trivia round. Every day all
 players get the same seven open prompts. Each prompt gives you 25 seconds to name a valid answer,
 and the rarer your answer, the more votes it wins.
 
@@ -12,14 +12,14 @@ on a CRT. Design notes: `docs/superpowers/specs/2026-12-05-debatillion-ui-design
 You need Node 18+ (`.nvmrc` pins 22) and the backend running on `http://localhost:8010`.
 
 ```sh
-# backend (in ../debatillion)
+# backend (in ../backend)
 docker compose up -d db
 uv run alembic upgrade head
 uv run debatillion import-prompts seed/prompts.yaml
 uv run debatillion schedule-rounds --days 7
 uv run uvicorn debatillion.main:app
 
-# this app
+# this app (in frontend/)
 npm install
 npm run dev          # http://localhost:5183
 ```
