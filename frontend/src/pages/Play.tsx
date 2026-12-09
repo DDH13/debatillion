@@ -256,7 +256,7 @@ function PlayRound({ playId }: { playId: string }) {
           {title && <p className="panel__title">{title.toUpperCase()}</p>}
           <p className="ready__k">
             PROMPT {phase.position}
-            {n ? ` OF ${n}` : ""}
+            {n ? ` OF\u00a0${n}` : ""}
           </p>
           <p className="muted">{first ? "25 seconds on the clock. Rarer answers win more votes." : "Ready?"}</p>
           {phase.notice && <p className="notice">{phase.notice}</p>}

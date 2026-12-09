@@ -61,7 +61,7 @@ function BoardRow({ p }: { p: PromptResult }) {
           {answered && <RarityStrip tier={p.tier!} provisional={p.provisional} />}
           {answered && <p className="muted board__share">{Math.round(p.your_share * 100)}% of the house gave this</p>}
           <TopAnswers answers={p.top_answers} yours={answered ? p.your_answer : null} color={answered ? t.color : undefined} />
-          {p.total_answers > 0 && <p className="muted board__share">{p.total_answers} answers from the house</p>}
+          {p.total_answers > 0 && <p className="muted board__share">{p.total_answers} {p.total_answers === 1 ? "answer" : "answers"} from the house</p>}
           {p.gem && <p className="gem">★ Gem of the day: {p.gem}</p>}
         </div>
       )}

@@ -27,7 +27,7 @@ describe("PodiumClimb", () => {
   it("draws five labelled steps, the trophy and the man holding his answer", () => {
     const { container } = render(<PodiumClimb answer="Lincoln-Douglas" tier="rare_rebuttal" onDone={() => {}} />);
     for (const label of ["STOCK ARGUMENT · 10", "FINE POINT · 30", "RARE REBUTTAL · 60", "ESOTERIC THEORY · 85", "SILVER BULLET · 100"]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText((_, el) => !!el?.classList.contains("climb__label") && el.textContent === label)).toBeInTheDocument();
     }
     expect(container.querySelector(".trophy")).not.toBeNull();
     expect(container.querySelector(".climber")).not.toBeNull();

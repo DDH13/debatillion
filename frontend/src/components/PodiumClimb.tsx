@@ -199,7 +199,8 @@ export function PodiumClimb({
           className={f.step >= i + 1 ? "climb__label is-lit" : "climb__label"}
           style={{ top: pct(stepTop(i + 1) + 5, GRID_H), left: pct(STAIR_RIGHT + 7, GRID_W), ["--tier" as string]: t.color }}
         >
-          {`${t.label.toUpperCase()} · ${t.points}`}
+          {t.label.toUpperCase()}
+          <span className="climb__pts">{` · ${t.points}`}</span>
         </span>
       ))}
 
@@ -215,7 +216,11 @@ export function PodiumClimb({
 
       <span
         className={f.pose === "arrive" ? "climb__placard is-raised" : f.pose === "hop" ? "climb__placard is-hop" : "climb__placard"}
-        style={{ left: pct(placardX, GRID_W), top: pct(placardY, GRID_H) }}
+        style={{
+          // Keep the whole placard inside the frame: --placard-half is half its max-width.
+          left: `clamp(var(--placard-half), ${pct(placardX, GRID_W)}, calc(100% - var(--placard-half)))`,
+          top: pct(placardY, GRID_H),
+        }}
       >
         {`“${answer}”`}
       </span>

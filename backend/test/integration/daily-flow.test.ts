@@ -243,6 +243,21 @@ describe("daily flow", () => {
     r = await client.post(`${play}/prompts/2/answer`, { json: { text: "Straw man" }, headers: me });
     expect(r.body.outcome).toBe("timed_out");
   });
+
+  it("records the client's pass at the deadline as a timeout, and an early pass as a pass", async () => {
+    const client = c.current;
+    const me = await newPlayer(client);
+    const { started } = await startToday(client, me);
+    const play = `/plays/${started.play_id}`;
+    // The clock ran out: the client passes inside the grace window.
+    await client.post(`${play}/prompts/1/serve`, { headers: me });
+    client.clock.advance({ seconds: 25.5 });
+    expect((await client.post(`${play}/prompts/1/pass`, { headers: me })).body).toEqual({ outcome: "timed_out" });
+    // A pass with time left is a pass.
+    await client.post(`${play}/prompts/2/serve`, { headers: me });
+    client.clock.advance({ seconds: 24 });
+    expect((await client.post(`${play}/prompts/2/pass`, { headers: me })).body).toEqual({ outcome: "passed" });
+  });
 });
 
 describe("streaks across days", () => {

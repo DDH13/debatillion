@@ -330,7 +330,9 @@ export async function passPrompt(ctx: Ctx, playerId: string, playId: string, pos
   const { db, cfg } = ctx;
   const pa = await openPlayAnswer(db, playerId, playId, position);
   const now = ctx.clock.now();
-  const outcome: Outcome = isExpired(pa.served_at, now, cfg) ? "timed_out" : "passed";
+  // The grace window only lets a late *answer* in. A pass sent once the clock reads zero (the
+  // client passes for you when time runs out) is a timeout, not a choice to yield the floor.
+  const outcome: Outcome = now.getTime() >= deadline(pa.served_at, cfg).getTime() ? "timed_out" : "passed";
   const res = await q(
     db,
     "UPDATE play_answers SET outcome = ?, points = 0, submitted_at = ? WHERE id = ? AND outcome = 'pending'",
