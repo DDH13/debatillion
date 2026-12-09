@@ -1,0 +1,121 @@
+/** Admin routes (X-Admin-Key): content import, scheduling, rescoring, and the content console. */
+import { Hono } from "hono";
+import { one } from "../db";
+import { AdminAnswerIn, AdminAnswerPatch, AdminPromptIn, AdminPromptPatch, PROMPT_STATUSES } from "../schemas";
+import * as content from "../services/adminContent";
+import { gameDay } from "../services/clock";
+import { HttpError } from "../services/errors";
+import { ContentImportError, importContent, parseContent } from "../services/importer";
+import { rescoreRound } from "../services/rescore";
+import { NOBODY, roundOut, scheduleDailyRounds } from "../services/rounds";
+import { boolQuery, intParam, intQuery, jsonBody, requireAdmin, type AppEnv } from "./util";
+
+export const admin = new Hono<AppEnv>();
+admin.use("*", requireAdmin);
+
+/** Body: YAML or JSON (format in services/importer.ts). */
+admin.post("/prompts/import", async (c) => {
+  try {
+    return c.json(await importContent(c.get("ctx").db, parseContent(await c.req.text())));
+  } catch (err) {
+    if (err instanceof ContentImportError) throw new HttpError(422, err.message);
+    throw err;
+  }
+});
+
+admin.post("/rounds/schedule", async (c) => {
+  const { db, clock } = c.get("ctx");
+  const days = intQuery(c, "days", 7, 1, 366);
+  const { created, warning } = await scheduleDailyRounds(db, gameDay(clock), days);
+  const out = [];
+  for (const r of created) out.push(await roundOut(db, r.id, NOBODY));
+  return c.json({ created: out, warning });
+});
+
+admin.post("/rounds/:round_id/rescore", async (c) => {
+  const db = c.get("ctx").db;
+  const roundId = intParam(c, "round_id");
+  if (!(await one(db, "SELECT 1 FROM rounds WHERE id = ?", roundId))) throw new HttpError(404, "Round not found");
+  return c.json({ round_id: roundId, plays_rescored: await rescoreRound(db, roundId) });
+});
+
+// --------------------------------------------------------------------------- content console
+
+admin.get("/prompts", async (c) => {
+  const status = c.req.query("status");
+  if (status !== undefined && !(PROMPT_STATUSES as readonly string[]).includes(status)) {
+    throw new HttpError(422, [{ type: "literal_error", loc: ["query", "status"], msg: "Input should be 'draft', 'approved' or 'retired'" }]);
+  }
+  const q = c.req.query("q");
+  if (q !== undefined && q.length > 200) {
+    throw new HttpError(422, [{ type: "string_too_long", loc: ["query", "q"], msg: "String should have at most 200 characters" }]);
+  }
+  const rows = await content.listPrompts(c.get("ctx").db, {
+    status: status as content.PromptSummary["status"] | undefined,
+    pack: c.req.query("pack"),
+    q,
+  });
+  return c.json(rows);
+});
+
+admin.post("/prompts", async (c) => {
+  const db = c.get("ctx").db;
+  const body = (await jsonBody(c, AdminPromptIn))!;
+  const id = await content.createPrompt(db, body);
+  return c.json(await content.promptOut(db, id), 201);
+});
+
+admin.get("/prompts/:prompt_id", async (c) => c.json(await content.promptOut(c.get("ctx").db, intParam(c, "prompt_id"))));
+
+admin.patch("/prompts/:prompt_id", async (c) => {
+  const db = c.get("ctx").db;
+  const promptId = intParam(c, "prompt_id");
+  const body = (await jsonBody(c, AdminPromptPatch))!;
+  await content.updatePrompt(db, promptId, body as Partial<content.PromptIn>);
+  return c.json(await content.promptOut(db, promptId));
+});
+
+admin.delete("/prompts/:prompt_id", async (c) => {
+  await content.deletePrompt(c.get("ctx").db, intParam(c, "prompt_id"));
+  return c.body(null, 204);
+});
+
+admin.post("/prompts/:prompt_id/answers", async (c) => {
+  const db = c.get("ctx").db;
+  const promptId = intParam(c, "prompt_id");
+  const body = (await jsonBody(c, AdminAnswerIn))!;
+  const id = await content.createAnswer(db, promptId, body);
+  return c.json(await content.answerOut(db, id), 201);
+});
+
+admin.patch("/answers/:answer_id", async (c) => {
+  const db = c.get("ctx").db;
+  const answerId = intParam(c, "answer_id");
+  const body = (await jsonBody(c, AdminAnswerPatch))!;
+  await content.updateAnswer(db, answerId, body as Partial<content.AnswerIn>);
+  return c.json(await content.answerOut(db, answerId));
+});
+
+admin.delete("/answers/:answer_id", async (c) => {
+  await content.deleteAnswer(c.get("ctx").db, intParam(c, "answer_id"));
+  return c.body(null, 204);
+});
+
+/**
+ * Body: raw CSV text, one `answer,score[,trivia]` per line (format in services/adminContent.ts).
+ * With `dry_run=true` nothing is saved; the result shows what an import would do.
+ */
+admin.post("/prompts/:prompt_id/answers/import", async (c) => {
+  const promptId = intParam(c, "prompt_id");
+  const dryRun = boolQuery(c, "dry_run", false);
+  try {
+    const rows = content.parseAnswerCsv(new Uint8Array(await c.req.arrayBuffer()));
+    const report = await content.importAnswersCsv(c.get("ctx").db, promptId, rows, dryRun);
+    return c.json({ dry_run: dryRun, ...report });
+  } catch (err) {
+    if (err instanceof content.CsvImportError) {
+      return c.json({ error: "invalid_csv", detail: err.message, errors: err.errors }, 422);
+    }
+    throw err;
+  }
+});
