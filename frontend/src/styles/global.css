@@ -100,6 +100,18 @@ input {
   z-index: 40;
   text-decoration: none;
 }
+/* A shade behind the logo, so content scrolling up under it doesn't show through. */
+.brand-link::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--bg-top) 0, var(--bg-top) 55%, transparent);
+}
 
 /* ---- buttons -------------------------------------------------------------------- */
 
@@ -675,8 +687,11 @@ input {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 2.4rem;
-  letter-spacing: 0.12em;
+  font-size: clamp(1.15rem, 7.6vw, 2.4rem);
+  letter-spacing: clamp(0.04em, 0.6vw, 0.12em);
+}
+.stamp__label {
+  white-space: nowrap;
 }
 .stamp__quip {
   font-size: 1.05rem;
@@ -703,7 +718,8 @@ input {
   gap: 18px;
 }
 .ready__k {
-  font-size: 2.6rem;
+  font-size: clamp(1.6rem, 6.5vw, 2.6rem);
+  text-wrap: balance;
   letter-spacing: 0.14em;
   color: var(--cyan);
   text-shadow: var(--glow-cyan);
@@ -1022,6 +1038,7 @@ input {
   to { opacity: 1; transform: translateY(0); }
 }
 .climb__placard {
+  --placard-half: 22%;
   max-width: 44%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1343,9 +1360,16 @@ input {
   font-size: 0.85rem;
   letter-spacing: 0.04em;
   color: var(--muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+.board__row[aria-expanded="true"] .board__prompt {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
 }
 .board__answer {
   font-size: 1.3rem;
@@ -1983,5 +2007,107 @@ input {
 @media (prefers-reduced-motion: reduce) {
   .telloff__arm {
     animation: none;
+  }
+}
+
+/* ---- small screens: portrait phones ------------------------------------------- */
+
+@media (max-width: 600px) {
+  /* The house sits in the lower part of the screen, below the prompt, fuse, answer box and
+     PASS, and at about half the zoom of a full-height slice. */
+  .ascent svg {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 58%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 30%);
+  }
+  .ascent::after {
+    background: linear-gradient(180deg, rgba(5, 7, 15, 0.35) 0%, rgba(5, 7, 15, 0.1) 50%, rgba(5, 7, 15, 0.55) 100%);
+  }
+  .prompt,
+  .prompt__note {
+    text-shadow: 0 2px 0 rgba(3, 4, 11, 0.9);
+  }
+  /* The icon goes above the tier name, so the name keeps one line at a readable size. */
+  .stamp__tier {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* The ladder labels lose their points so they fit beside the stairs. */
+  .climb__pts {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .stamp {
+    padding: 12px 14px;
+  }
+  /* Long answers wrap onto two lines in the placard rather than losing their end. */
+  .climb__placard {
+    --placard-half: 30%;
+    max-width: 60%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .top__row {
+    grid-template-columns: minmax(0, 1.6fr) 1fr 3.2ch;
+  }
+  .top__name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---- short screens: phones held sideways -------------------------------------- */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .page {
+    padding-top: 60px;
+    gap: 12px;
+  }
+  .prompt {
+    font-size: clamp(1.4rem, 6vh, 2rem);
+  }
+  .ready {
+    padding: 14px 18px;
+    gap: 10px;
+  }
+  /* Keep the climb's shape (its labels are placed in percentages) but fit it in the height. */
+  .climb {
+    width: min(100%, calc(52vh * 160 / 96));
+    margin-inline: auto;
+  }
+  .rail {
+    top: 64px;
+    bottom: 10px;
+  }
+  /* The climb is narrower than the screen here, so size its labels for the climb. */
+  .climb__label {
+    font-size: 0.78rem;
+    letter-spacing: 0;
+  }
+  .climb__pts {
+    display: none;
+  }
+  .climb__placard {
+    --placard-half: 30%;
+    max-width: 60%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .prompt,
+  .prompt__note {
+    text-shadow: 0 2px 0 rgba(3, 4, 11, 0.9);
+  }
+  .ascent::after {
+    background: linear-gradient(180deg, rgba(5, 7, 15, 0.75) 0%, rgba(5, 7, 15, 0.6) 40%, rgba(5, 7, 15, 0.25) 75%, rgba(5, 7, 15, 0.5) 100%);
   }
 }

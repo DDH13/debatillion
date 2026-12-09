@@ -17,7 +17,7 @@ export function TierStamp({ result }: { result: PromptOutcome }) {
       {result.answer && <p className="stamp__answer">“{result.answer}”</p>}
       <p className="stamp__tier">
         {!isMiss && <TierIcon tier={t.key} size={22} />}
-        {isMiss ? MISS_TEXT[result.outcome] ?? "NO CASE MADE" : t.label.toUpperCase()}
+        <span className="stamp__label">{isMiss ? MISS_TEXT[result.outcome] ?? "NO CASE MADE" : t.label.toUpperCase()}</span>
       </p>
       {!isMiss && <p className="stamp__quip">{t.quip}</p>}
       {!result.unknownScore && <p className="stamp__points">+{result.points} VOTES</p>}
