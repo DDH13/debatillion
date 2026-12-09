@@ -166,7 +166,7 @@ function PlayRound({ playId }: { playId: string }) {
   const countdown = useCountdown(
     phase.kind === "answering" ? phase.deadlineMs : null,
     phase.kind === "answering" ? phase.totalSeconds : 25,
-    () => dispatch({ type: "EXPIRED" }),
+    () => dispatch({ type: "EXPIRED", text }),
   );
 
   // --- render ------------------------------------------------------------------------------

@@ -174,6 +174,32 @@ describe("Play page", () => {
     }
   });
 
+  it("when the clock runs out, sends what is typed in the box without Enter", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      saveMeta("play-2b", { promptCount: 7 });
+      mocked.serve.mockImplementation(async (_id: string, pos: number) => served(pos, { seconds_remaining: 3 }));
+      mocked.answer.mockResolvedValueOnce({ status: "rejected", seconds_remaining: 0 });
+      mocked.pass.mockResolvedValue({ outcome: "passed" });
+      renderPlay("play-2b");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /take the floor/i }));
+      });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "half typed" } });
+      });
+      expect(mocked.answer).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(3_200);
+      });
+      expect(mocked.answer).toHaveBeenCalledWith("play-2b", 1, "half typed", undefined);
+      expect(mocked.pass).toHaveBeenCalledWith("play-2b", 1);
+      expect(screen.getByText("OUT OF TIME")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("on reload re-serves an open prompt but never serves an unserved one", async () => {
     saveMeta("play-3", { promptCount: 7 });
     markServing("play-3", 1);

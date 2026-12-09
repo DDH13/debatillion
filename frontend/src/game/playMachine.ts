@@ -5,7 +5,9 @@
  *   ready(k) --NEXT--> serving(k) --SERVED--> answering(k) --accepted/pass/timeout--> resolved(k)
  *   resolved(k) --NEXT--> serving(k+1) ... resolved(N) --NEXT--> finishing --FINISHED--> toResults
  *
- * The server owns the clock. The client deadline only drives the fuse and the auto-pass.
+ * The server owns the clock. The client deadline only drives the fuse and the auto-submit/pass:
+ * when it runs out, whatever is typed in the box is sent (inside the server's grace period),
+ * and the prompt is passed only if that doesn't settle it.
  */
 import { isApiError } from "../api/client";
 import type { AnswerOut, Outcome, ServedPrompt } from "../api/types";
@@ -82,7 +84,8 @@ export type PlayAction =
   | { type: "DECLINE" }
   | { type: "DISMISS" }
   | { type: "PASS" }
-  | { type: "EXPIRED" }
+  /** The local clock ran out. `text` is what was left typed in the answer box, sent as a last answer. */
+  | { type: "EXPIRED"; text?: string }
   | { type: "PASS_RESULT"; outcome: Outcome }
   | { type: "FINISHED" }
   | { type: "ERROR"; error: unknown }
@@ -244,6 +247,17 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
       if (phase.submitting) {
         // Never race a pass against an answer: the pass could win the 409 and hide the answer's score.
         return action.type === "EXPIRED" ? { ...state, phase: { ...phase, expireAfterSubmit: true } } : state;
+      }
+      if (action.type === "EXPIRED") {
+        // Time's up with an answer still typed: send it, as if Enter had been pressed, and pass
+        // only if it doesn't settle the prompt. A fishing word is never sent.
+        const text = (action.text ?? "").trim();
+        if (text && !isBlocked(text) && phase.feedback.kind !== "scolded") {
+          return {
+            ...state,
+            phase: { ...phase, submitting: true, pendingSubmit: { text }, expireAfterSubmit: true, feedback: { kind: "none" } },
+          };
+        }
       }
       return { ...state, phase: { ...phase, passing: true, expired: action.type === "EXPIRED", feedback: { kind: "none" } } };
     }
