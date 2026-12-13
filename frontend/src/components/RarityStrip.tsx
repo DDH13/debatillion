@@ -14,7 +14,7 @@ export function RarityStrip({ tier, provisional }: { tier: string; provisional: 
       <span className="rarity__label">
         {t.label.toUpperCase()} · {level} of {TIERS.length}
       </span>
-      {provisional && <span className="rarity__note">provisional: the final tier comes after the day closes</span>}
+      {provisional && <span className="rarity__note">provisional: Silver Bullet unlocks once more players have answered</span>}
     </div>
   );
 }

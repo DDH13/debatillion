@@ -14,17 +14,22 @@
  *           - text: Ad hominem
  *             aliases: [argumentum ad hominem]
  *             prior: 8
+ *             points: 85            # optional: always score exactly this (10/30/60/85/100)
  *             gem: true
  *             trivia: Named for attacking the person, not the argument   # optional
  *
+ * An answer with `points` ignores popularity: it always scores those points and their tier.
+ * Without `points` it is scored by rarity, seeded by `prior`.
+ *
  * Prompts are matched by text and answers by display text, so re-importing
- * updates priors/aliases without deleting anything. YAML is read as YAML 1.1,
+ * updates priors/points/aliases without deleting anything. YAML is read as YAML 1.1,
  * like PyYAML, so quote display text such as `yes`, `no` or `on`.
  */
 import { parse as parseYaml } from "yaml";
 import { jsonList, q } from "../db";
 import { pyRepr, pyStr } from "./errors";
 import { normalize } from "./normalize";
+import { TIER_POINTS } from "./scoring";
 
 export class ContentImportError extends Error {}
 
@@ -65,6 +70,8 @@ interface AnswerSpec {
   text: string;
   aliases: string[];
   prior: number;
+  /** Fixed points, or null to score by rarity. */
+  points: number | null;
   gem: boolean;
   trivia: string | null;
   /** Normalised one-word aliases derived for a `short_names` prompt. */
@@ -72,13 +79,18 @@ interface AnswerSpec {
 }
 
 function answerSpec(raw: unknown): AnswerSpec {
-  if (typeof raw === "string") return { text: raw, aliases: [], prior: 0, gem: false, trivia: null, derived: [] };
+  if (typeof raw === "string") return { text: raw, aliases: [], prior: 0, points: null, gem: false, trivia: null, derived: [] };
   if (isMapping(raw) && raw.text) {
     const trivia = raw.trivia ? pyStr(raw.trivia).trim() || null : null;
+    const points = raw.points == null ? null : toInt(raw.points, pyStr(raw.text));
+    if (points !== null && !TIER_POINTS.includes(points)) {
+      throw new ContentImportError(`${pyStr(raw.text)}: points must be one of ${TIER_POINTS.join(", ")}, got ${points}`);
+    }
     return {
       text: pyStr(raw.text),
       aliases: list(raw.aliases).map(pyStr),
       prior: toInt(raw.prior ?? 0, pyStr(raw.text)),
+      points,
       gem: Boolean(raw.gem ?? false),
       trivia,
       derived: [],
@@ -224,7 +236,7 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
         report.answers_created += 1;
         answerSeen.add(key);
       }
-      answerRows.push({ prompt: p.text, text: spec.text, prior: spec.prior, gem: spec.gem, trivia: spec.trivia });
+      answerRows.push({ prompt: p.text, text: spec.text, prior: spec.prior, points: spec.points, gem: spec.gem, trivia: spec.trivia });
       const derived = new Set(spec.derived);
       for (const alias of new Set([...[spec.text, ...spec.aliases].map(normalize), ...spec.derived])) {
         if (!alias) continue;
@@ -255,11 +267,11 @@ export async function importContent(db: D1Database, data: Doc): Promise<ImportRe
     ),
     q(
       db,
-      `INSERT INTO answers (prompt_id, display_text, prior_count, is_gem, trivia)
-       SELECT p.id, j.value ->> 'text', j.value ->> 'prior', j.value ->> 'gem', j.value ->> 'trivia'
+      `INSERT INTO answers (prompt_id, display_text, prior_count, points, is_gem, trivia)
+       SELECT p.id, j.value ->> 'text', j.value ->> 'prior', j.value ->> 'points', j.value ->> 'gem', j.value ->> 'trivia'
          FROM json_each(?) j JOIN prompts p ON p.text = j.value ->> 'prompt' WHERE true
        ON CONFLICT (prompt_id, display_text) DO UPDATE SET prior_count = excluded.prior_count,
-              is_gem = excluded.is_gem, trivia = coalesce(excluded.trivia, answers.trivia)`,
+              points = excluded.points, is_gem = excluded.is_gem, trivia = coalesce(excluded.trivia, answers.trivia)`,
       jsonList(answerRows),
     ),
     q(

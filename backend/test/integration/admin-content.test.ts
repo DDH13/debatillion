@@ -28,6 +28,9 @@ describe("admin content console", () => {
       status: "approved",
       answer_count: 5,
       played: false,
+      responses: 0,
+      passes: 0,
+      timeouts: 0,
     });
     const drafts = (await client.get("/admin/prompts", { params: { status: "draft" }, headers: ADMIN })).body;
     expect(drafts.map((r: any) => r.text)).toEqual(["Draft prompt"]);
@@ -111,6 +114,29 @@ describe("admin content console", () => {
     r = await client.post(`/admin/prompts/${pid}/answers`, { json: { display_text: "Appeal to authority" }, headers: ADMIN });
     expect(r.status).toBe(201);
     expect((await client.delete(`/admin/answers/${r.body.id}`, { headers: ADMIN })).status).toBe(204);
+  });
+
+  it("sets, changes and clears an answer's fixed points", async () => {
+    const client = c.current;
+    const pid = await promptId(client, "Test prompt 1");
+    const straw = (await detailOf(client, pid)).answers.find((a: any) => a.display_text === "Straw man");
+    expect(straw.points).toBeNull();
+
+    let r = await client.post(`/admin/prompts/${pid}/answers`, { json: { display_text: "Appeal to pity", points: 85 }, headers: ADMIN });
+    expect([r.status, r.body.points]).toEqual([201, 85]);
+    const id = r.body.id;
+
+    r = await client.patch(`/admin/answers/${id}`, { json: { points: 30 }, headers: ADMIN });
+    expect([r.status, r.body.points]).toEqual([200, 30]);
+    // A patch that doesn't mention points leaves them alone.
+    r = await client.patch(`/admin/answers/${id}`, { json: { trivia: "Argumentum ad misericordiam" }, headers: ADMIN });
+    expect(r.body.points).toBe(30);
+    r = await client.patch(`/admin/answers/${id}`, { json: { points: null }, headers: ADMIN });
+    expect(r.body.points).toBeNull();
+
+    r = await client.patch(`/admin/answers/${id}`, { json: { points: 15 }, headers: ADMIN });
+    expect(r.status).toBe(422);
+    expect(JSON.stringify(r.body.detail)).toContain("one of 10, 30, 60, 85, 100");
   });
 
   it("matches a renamed answer in play", async () => {

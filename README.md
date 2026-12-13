@@ -21,7 +21,7 @@ version is in the history before the `cloudflare-d1` work.
 browser ──► Worker "debatillion"
              ├─ static assets (frontend/dist): /, /play/…, /admin … served without running the Worker
              ├─ /v1/*, /health ──► Hono API ──► D1 (SQLite) database "debatillion"
-             └─ cron 00:05 UTC ──► schedule 7 days of dailies, rescore yesterday's daily
+             └─ cron 00:05 UTC ──► schedule 7 days of dailies
 ```
 
 Everything is same-origin, so there's no CORS. The free plan covers a few hundred daily players:
@@ -50,6 +50,7 @@ Open http://localhost:5183. The admin console is at `/admin` (it asks for the ad
 | `npm run dev:api` | just the Worker; it also serves `frontend/dist` if it has been built |
 | `npm run db:migrate[:remote]` | apply `backend/migrations` to the local or the deployed D1 |
 | `npm run deploy` | build the frontend and deploy the Worker |
+| `npm run db:reset[:remote]` | drop every table, re-migrate, reseed `backend/seed/wrapped.yaml` (the sheet's prompts) and schedule 7 dailies |
 
 To run the nightly job locally while `npm run dev:api` is up:
 
@@ -69,6 +70,11 @@ npm run deploy                            # prints https://debatillion.<your-sub
 ADMIN_KEY=<the key> npm run seed -- --url https://debatillion.<your-subdomain>.workers.dev
 ```
 
-After that, `npm run deploy` ships both halves. Schema changes go in a new file in
+After that, `npm run deploy` ships both halves.
+
+To wipe production and reseed it (every player, play and streak is lost), put `PROD_URL=` and
+`PROD_ADMIN_KEY=` in `.dev.vars` and run `npm run db:reset:remote`; it asks you to type the
+database name first. Add `-- --sheet "Wrapped krillion answers.xlsx"` to regenerate
+`backend/seed/wrapped.yaml` from the sheet (File → Download → .xlsx) before seeding. Schema changes go in a new file in
 `backend/migrations/`; run `npm run db:migrate:remote` before deploying code that needs it.
 To use your own domain, add it under the Worker's *Settings → Domains & Routes* in the dashboard.

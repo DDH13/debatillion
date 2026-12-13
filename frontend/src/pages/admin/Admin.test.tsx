@@ -34,6 +34,9 @@ const summary: AdminPromptSummary = {
   status: "approved",
   answer_count: 2,
   played: false,
+  responses: 0,
+  passes: 0,
+  timeouts: 0,
 };
 
 function detail(over: Partial<AdminPrompt> = {}): AdminPrompt {
@@ -44,9 +47,12 @@ function detail(over: Partial<AdminPrompt> = {}): AdminPrompt {
     status: "approved",
     min_sample: 30,
     played: false,
+    responses: 0,
+    passes: 0,
+    timeouts: 0,
     answers: [
-      { id: 10, display_text: "Straw man", prior_count: 10, is_gem: false, trivia: null, aliases: ["strawman"], played: true },
-      { id: 11, display_text: "Ad hominem", prior_count: 8, is_gem: true, trivia: "Against the person", aliases: [], played: false },
+      { id: 10, display_text: "Straw man", prior_count: 10, points: null, count: 0, suggested_points: null, is_gem: false, trivia: null, aliases: ["strawman"], played: true },
+      { id: 11, display_text: "Ad hominem", prior_count: 8, points: null, count: 0, suggested_points: null, is_gem: true, trivia: "Against the person", aliases: [], played: false },
     ],
     ...over,
   };
@@ -101,6 +107,84 @@ describe("admin console", () => {
     await waitFor(() => expect(save).toBeDisabled());
   });
 
+  it("sets and clears an answer's fixed points", async () => {
+    localStorage.setItem(ADMIN_KEY, "sekrit");
+    const user = userEvent.setup();
+    mocked.updateAnswer.mockImplementation(async (id: number, data: object) => ({ ...detail().answers[0], id, ...data }));
+    renderAdmin("/admin?prompt=1");
+
+    const points = await screen.findByLabelText("Straw man points");
+    const score = screen.getByLabelText("Straw man score");
+    expect(score).toBeEnabled();
+    await user.selectOptions(points, "85");
+    expect(score).toBeDisabled(); // the starting popularity isn't used for a fixed answer
+    await user.click(screen.getByRole("button", { name: "Save Straw man" }));
+    expect(mocked.updateAnswer).toHaveBeenLastCalledWith(10, { points: 85 });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save Straw man" })).toBeDisabled());
+
+    await user.selectOptions(points, "Popularity");
+    await user.click(screen.getByRole("button", { name: "Save Straw man" }));
+    expect(mocked.updateAnswer).toHaveBeenLastCalledWith(10, { points: null });
+  });
+
+  it("gives a new answer fixed points when the prompt's answers have them", async () => {
+    localStorage.setItem(ADMIN_KEY, "sekrit");
+    mocked.prompt.mockResolvedValue(detail({ answers: [{ ...detail().answers[0], points: 30 }] }));
+    renderAdmin("/admin?prompt=1");
+    expect(await screen.findByLabelText("New points")).toHaveValue("85");
+  });
+
+  it("shows how many players gave each answer and adopts the tier they suggest", async () => {
+    localStorage.setItem(ADMIN_KEY, "sekrit");
+    const user = userEvent.setup();
+    const [straw, ad] = detail().answers;
+    mocked.prompt.mockResolvedValue(
+      detail({
+        responses: 40,
+        passes: 3,
+        timeouts: 1,
+        answers: [
+          { ...straw, points: 85, count: 4, suggested_points: 60 },
+          { ...ad, points: 85, count: 30, suggested_points: 10 },
+        ],
+      }),
+    );
+    mocked.updateAnswer.mockImplementation(async (id: number, data: object) => ({ ...straw, points: 85, count: 4, suggested_points: 60, id, ...data }));
+    renderAdmin("/admin?prompt=1");
+
+    const stats = await screen.findByLabelText("Player activity");
+    expect(stats).toHaveTextContent("40 answered");
+    expect(stats).toHaveTextContent("3 passed");
+    expect(stats).toHaveTextContent("1 timed out");
+    expect(screen.getByText("· 75%")).toBeInTheDocument(); // 30 of 40
+
+    // Sorting by players puts the most given first.
+    const order = () => screen.getAllByLabelText(/ answer$/).map((el) => (el as HTMLInputElement).value);
+    expect(order()).toEqual(["Straw man", "Ad hominem", ""]);
+    await user.click(screen.getByRole("button", { name: /Players/ }));
+    expect(order()).toEqual(["Ad hominem", "Straw man", ""]);
+
+    await user.click(screen.getByRole("button", { name: "Use 60 points for Straw man" }));
+    expect(screen.getByLabelText("Straw man points")).toHaveValue("60");
+    expect(screen.queryByRole("button", { name: "Use 60 points for Straw man" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Save Straw man" }));
+    expect(mocked.updateAnswer).toHaveBeenCalledWith(10, { points: 60 });
+  });
+
+  it("sorts prompts by how many players answered them", async () => {
+    localStorage.setItem(ADMIN_KEY, "sekrit");
+    const user = userEvent.setup();
+    mocked.prompts.mockResolvedValue([
+      { ...summary, id: 1, text: "Quiet prompt", responses: 2 },
+      { ...summary, id: 2, text: "Busy prompt", responses: 90, passes: 4 },
+    ]);
+    renderAdmin();
+    const names = async () => (await screen.findAllByRole("button", { name: /prompt/ })).map((b) => b.textContent);
+    expect((await names())[0]).toMatch(/^Quiet prompt/);
+    await user.selectOptions(screen.getByLabelText("Sort prompts"), "Most answered");
+    expect((await names())[0]).toMatch(/^Busy prompt.*90 played · 4 skipped/);
+  });
+
   it("adds an answer and shows conflicts inline", async () => {
     localStorage.setItem(ADMIN_KEY, "sekrit");
     const user = userEvent.setup();
@@ -112,6 +196,7 @@ describe("admin console", () => {
     expect(await screen.findByText(/already matches the answer 'Straw man'/)).toBeInTheDocument();
     expect(mocked.createAnswer).toHaveBeenCalledWith(1, {
       display_text: "Strawman",
+      points: null,
       prior_count: 0,
       is_gem: false,
       trivia: null,

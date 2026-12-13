@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { adminApi } from "../../api/admin";
 import type { AdminAnswer, AdminAnswerIn } from "../../api/types";
 import { PixelButton } from "../../components/PixelButton";
@@ -6,17 +6,29 @@ import { useFail } from "./context";
 
 interface Props {
   promptId: number;
+  /** Accepted answers to the prompt, for each answer's share. */
+  responses: number;
   answers: AdminAnswer[];
   onAnswersChange: (update: (answers: AdminAnswer[]) => AdminAnswer[]) => void;
 }
 
-export function AnswerTable({ promptId, answers, onAnswersChange }: Props) {
+/** "85" when the prompt's answers have fixed points, otherwise "" (by popularity). */
+export const defaultPointsFor = (answers: AdminAnswer[]) => (answers.some((a) => a.points !== null) ? "85" : "");
+
+export function AnswerTable({ promptId, responses, answers, onAnswersChange }: Props) {
+  // New answers follow the prompt: fixed points if any answer has them, otherwise popularity.
+  const defaultPoints = defaultPointsFor(answers);
+  const [byPlayers, setByPlayers] = useState(false);
+  const shown = byPlayers ? [...answers].sort((a, b) => b.count - a.count) : answers;
   return (
     <div className="panel">
       <div className="admin__panel-head">
         <p className="panel__title">ANSWERS · {answers.length}</p>
         <p className="muted admin__hint">
-          Score is the answer's starting popularity: higher means more common, so fewer points.
+          Players is how many gave the answer. Below it, “players say” is the tier its popularity would
+          earn once the prompt has enough answers: USE copies it into Points. Points are fixed: the answer always scores them, whatever players pick. With points set to
+          “Popularity”, the answer is scored by rarity instead, and Score is its starting popularity:
+          higher means more common, so fewer points.
         </p>
       </div>
       <div className="admin__table-wrap">
@@ -24,7 +36,20 @@ export function AnswerTable({ promptId, answers, onAnswersChange }: Props) {
           <thead>
             <tr>
               <th scope="col">Answer</th>
-              <th scope="col" className="admin__num">
+              <th scope="col" className="admin__num" aria-sort={byPlayers ? "descending" : "none"}>
+                <button
+                  type="button"
+                  className="admin__sort"
+                  onClick={() => setByPlayers((v) => !v)}
+                  title={byPlayers ? "Back to the prompt's order" : "Most given first"}
+                >
+                  Players {byPlayers ? "▼" : "↕"}
+                </button>
+              </th>
+              <th scope="col" title="Fixed points the answer always scores">
+                Points
+              </th>
+              <th scope="col" className="admin__num" title="Starting popularity, used only when scored by popularity">
                 Score
               </th>
               <th scope="col" title="The curator's pick, shown on the results screen">
@@ -40,15 +65,16 @@ export function AnswerTable({ promptId, answers, onAnswersChange }: Props) {
             </tr>
           </thead>
           <tbody>
-            {answers.map((a) => (
+            {shown.map((a) => (
               <AnswerRow
                 key={a.id}
                 answer={a}
+                responses={responses}
                 onSaved={(saved) => onAnswersChange((list) => list.map((x) => (x.id === saved.id ? saved : x)))}
                 onDeleted={() => onAnswersChange((list) => list.filter((x) => x.id !== a.id))}
               />
             ))}
-            <NewAnswerRow promptId={promptId} onCreated={(created) => onAnswersChange((list) => [...list, created])} />
+            <NewAnswerRow promptId={promptId} defaultPoints={defaultPoints} onCreated={(created) => onAnswersChange((list) => [...list, created])} />
           </tbody>
         </table>
       </div>
@@ -58,17 +84,37 @@ export function AnswerTable({ promptId, answers, onAnswersChange }: Props) {
 
 interface Draft {
   display_text: string;
+  /** "" scores by popularity. */
+  points: string;
   prior_count: string;
   is_gem: boolean;
   trivia: string;
   aliases: string;
 }
 
-const EMPTY_DRAFT: Draft = { display_text: "", prior_count: "0", is_gem: false, trivia: "", aliases: "" };
+const emptyDraft = (points: string): Draft => ({
+  display_text: "",
+  points,
+  prior_count: "0",
+  is_gem: false,
+  trivia: "",
+  aliases: "",
+});
+
+/** The fixed-points choices, by tier. */
+const POINTS_OPTIONS: [string, string][] = [
+  ["", "Popularity"],
+  ["10", "10 · Stock"],
+  ["30", "30 · Fine"],
+  ["60", "60 · Rare"],
+  ["85", "85 · Esoteric"],
+  ["100", "100 · Silver"],
+];
 
 function toDraft(a: AdminAnswer): Draft {
   return {
     display_text: a.display_text,
+    points: a.points === null ? "" : String(a.points),
     prior_count: String(a.prior_count),
     is_gem: a.is_gem,
     trivia: a.trivia ?? "",
@@ -92,20 +138,81 @@ function diff(draft: Draft, saved: AdminAnswer | null): Partial<AdminAnswerIn> {
   const out: Partial<AdminAnswerIn> = {};
   const display = draft.display_text.trim();
   const score = Number(draft.prior_count.trim());
+  const points = draft.points === "" ? null : Number(draft.points);
   const trivia = draft.trivia.trim() || null;
   const aliases = splitAliases(draft.aliases);
   if (!saved || display !== saved.display_text) out.display_text = display;
   if (!saved || score !== saved.prior_count) out.prior_count = score;
+  if (!saved || points !== saved.points) out.points = points;
   if (!saved || draft.is_gem !== saved.is_gem) out.is_gem = draft.is_gem;
   if (!saved || trivia !== saved.trivia) out.trivia = trivia;
   if (!saved || aliases.join("\u0000") !== saved.aliases.join("\u0000")) out.aliases = aliases;
   return out;
 }
 
-function DraftCells({ draft, onChange, label }: { draft: Draft; onChange: (d: Draft) => void; label: string }) {
+const TIER_NAMES: Record<number, string> = {
+  10: "Stock Argument",
+  30: "Fine Point",
+  60: "Rare Rebuttal",
+  85: "Esoteric Theory",
+  100: "Silver Bullet",
+};
+
+function PlayersCell({
+  answer,
+  responses,
+  draft,
+  onChange,
+  label,
+}: {
+  answer: AdminAnswer | null;
+  responses: number;
+  draft: Draft;
+  onChange: (d: Draft) => void;
+  label: string;
+}) {
+  if (!answer) return <td className="admin__num muted">—</td>;
+  const share = responses > 0 ? Math.round((answer.count / responses) * 100) : 0;
+  const suggested = answer.suggested_points;
+  return (
+    <td className="admin__num admin__players">
+      <span>
+        {answer.count}
+        {answer.count > 0 && <span className="muted"> · {share}%</span>}
+      </span>
+      {suggested !== null && String(suggested) !== draft.points && (
+        <span className="admin__suggest" title={`Its popularity among players gives ${TIER_NAMES[suggested]}`}>
+          players say {suggested}
+          <button
+            type="button"
+            className="admin__use"
+            aria-label={`Use ${suggested} points for ${label}`}
+            onClick={() => onChange({ ...draft, points: String(suggested) })}
+          >
+            USE
+          </button>
+        </span>
+      )}
+    </td>
+  );
+}
+
+function DraftCells({
+  draft,
+  onChange,
+  label,
+  answer = null,
+  responses = 0,
+}: {
+  draft: Draft;
+  onChange: (d: Draft) => void;
+  label: string;
+  answer?: AdminAnswer | null;
+  responses?: number;
+}) {
   return (
     <>
-      <td>
+      <td className="admin__col-answer">
         <input
           className="admin__input"
           aria-label={`${label} answer`}
@@ -114,10 +221,27 @@ function DraftCells({ draft, onChange, label }: { draft: Draft; onChange: (d: Dr
           onChange={(e) => onChange({ ...draft, display_text: e.target.value })}
         />
       </td>
+      <PlayersCell answer={answer} responses={responses} draft={draft} onChange={onChange} label={label} />
+      <td className="admin__col-points">
+        <select
+          className="admin__input"
+          aria-label={`${label} points`}
+          value={draft.points}
+          onChange={(e) => onChange({ ...draft, points: e.target.value })}
+        >
+          {POINTS_OPTIONS.map(([value, text]) => (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          ))}
+        </select>
+      </td>
       <td className="admin__num">
         <input
           className="admin__input"
           aria-label={`${label} score`}
+          disabled={draft.points !== ""}
+          title={draft.points !== "" ? "Not used: this answer has fixed points" : undefined}
           inputMode="numeric"
           value={draft.prior_count}
           aria-invalid={!validScore(draft.prior_count)}
@@ -132,7 +256,7 @@ function DraftCells({ draft, onChange, label }: { draft: Draft; onChange: (d: Dr
           onChange={(e) => onChange({ ...draft, is_gem: e.target.checked })}
         />
       </td>
-      <td>
+      <td className="admin__col-trivia">
         <input
           className="admin__input"
           aria-label={`${label} trivia`}
@@ -141,7 +265,7 @@ function DraftCells({ draft, onChange, label }: { draft: Draft; onChange: (d: Dr
           onChange={(e) => onChange({ ...draft, trivia: e.target.value })}
         />
       </td>
-      <td>
+      <td className="admin__col-aliases">
         <input
           className="admin__input"
           aria-label={`${label} aliases`}
@@ -158,7 +282,7 @@ function ErrorRow({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <tr className="admin__row-error">
-      <td colSpan={6} role="alert">
+      <td colSpan={8} role="alert">
         {message}
       </td>
     </tr>
@@ -167,15 +291,26 @@ function ErrorRow({ message }: { message: string | null }) {
 
 function AnswerRow({
   answer,
+  responses,
   onSaved,
   onDeleted,
 }: {
   answer: AdminAnswer;
+  responses: number;
   onSaved: (a: AdminAnswer) => void;
   onDeleted: () => void;
 }) {
   const fail = useFail();
   const [draft, setDraft] = useState(() => toDraft(answer));
+  // The answer changed outside this row (e.g. the prompt reloaded):
+  // take the new values, unless the row has edits of its own.
+  const shownAnswer = useRef(answer);
+  useEffect(() => {
+    if (shownAnswer.current === answer) return;
+    const before = shownAnswer.current;
+    shownAnswer.current = answer;
+    setDraft((d) => (Object.keys(diff(d, before)).length === 0 ? toDraft(answer) : d));
+  }, [answer]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -194,6 +329,7 @@ function AnswerRow({
       .updateAnswer(answer.id, changes)
       .then(
         (saved) => {
+          shownAnswer.current = saved;
           setDraft(toDraft(saved));
           onSaved(saved);
         },
@@ -224,7 +360,7 @@ function AnswerRow({
           if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") save();
         }}
       >
-        <DraftCells draft={draft} onChange={setDraft} label={label} />
+        <DraftCells draft={draft} onChange={setDraft} label={label} answer={answer} responses={responses} />
         <td>
           <div className="admin__row-actions">
           <PixelButton variant="chip" disabled={!dirty || !valid || busy} onClick={() => save()} aria-label={`Save ${label}`}>
@@ -254,9 +390,17 @@ function AnswerRow({
   );
 }
 
-function NewAnswerRow({ promptId, onCreated }: { promptId: number; onCreated: (a: AdminAnswer) => void }) {
+function NewAnswerRow({
+  promptId,
+  defaultPoints,
+  onCreated,
+}: {
+  promptId: number;
+  defaultPoints: string;
+  onCreated: (a: AdminAnswer) => void;
+}) {
   const fail = useFail();
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [draft, setDraft] = useState(() => emptyDraft(defaultPoints));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const valid = draft.display_text.trim().length > 0 && validScore(draft.prior_count);
@@ -269,7 +413,7 @@ function NewAnswerRow({ promptId, onCreated }: { promptId: number; onCreated: (a
       .createAnswer(promptId, diff(draft, null) as AdminAnswerIn)
       .then(
         (created) => {
-          setDraft(EMPTY_DRAFT);
+          setDraft(emptyDraft(defaultPoints));
           onCreated(created);
         },
         (err) => setError(fail(err)),

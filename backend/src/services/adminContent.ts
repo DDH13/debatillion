@@ -16,6 +16,7 @@ import { all, bool, jsonList, one, q, rows, type PromptStatus } from "../db";
 import { CsvError, readCsv } from "./csv";
 import { GameError, notFound, pyRepr } from "./errors";
 import { normalize } from "./normalize";
+import { tierFor } from "./scoring";
 
 // --------------------------------------------------------------------------- read
 
@@ -23,7 +24,20 @@ const PROMPT_PLAYED = (col: string) =>
   `(EXISTS (SELECT 1 FROM play_answers pa WHERE pa.prompt_id = ${col})
     OR EXISTS (SELECT 1 FROM round_prompts rp WHERE rp.prompt_id = ${col}))`;
 
-export interface PromptSummary {
+/** What players did with a prompt. */
+export interface PromptStats {
+  /** Accepted answers. */
+  responses: number;
+  passes: number;
+  timeouts: number;
+}
+
+const PROMPT_STATS = (col: string) => `
+  coalesce((SELECT total FROM prompt_stats ps WHERE ps.prompt_id = ${col}), 0) AS responses,
+  (SELECT count(*) FROM play_answers pa WHERE pa.prompt_id = ${col} AND pa.outcome = 'passed') AS passes,
+  (SELECT count(*) FROM play_answers pa WHERE pa.prompt_id = ${col} AND pa.outcome = 'timed_out') AS timeouts`;
+
+export interface PromptSummary extends PromptStats {
   id: number;
   text: string;
   status: PromptStatus;
@@ -49,7 +63,8 @@ export async function listPrompts(
     db,
     `SELECT p.id, p.text, p.status,
             (SELECT count(*) FROM answers a WHERE a.prompt_id = p.id) AS answer_count,
-            ${PROMPT_PLAYED("p.id")} AS played
+            ${PROMPT_PLAYED("p.id")} AS played,
+            ${PROMPT_STATS("p.id")}
        FROM prompts p
       ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
       ORDER BY p.id`,
@@ -71,6 +86,7 @@ interface AnswerRow {
   prompt_id: number;
   display_text: string;
   prior_count: number;
+  points: number | null;
   is_gem: number;
   trivia: string | null;
 }
@@ -91,6 +107,15 @@ export interface AnswerOut {
   id: number;
   display_text: string;
   prior_count: number;
+  /** Fixed points the answer always scores, or null when it is scored by rarity. */
+  points: number | null;
+  /** How many players gave this answer. */
+  count: number;
+  /**
+   * The points this answer's real popularity gives (rarity among players' answers only, no
+   * priors), or null before the prompt has min_sample answers or if nobody gave it.
+   */
+  suggested_points: number | null;
   is_gem: boolean;
   trivia: string | null;
   /** Normalised extra aliases (the display text always matches too). */
@@ -98,7 +123,58 @@ export interface AnswerOut {
   played: boolean;
 }
 
-export interface PromptOut {
+type AnswerStatsRow = AnswerRow & { played: number; count: number };
+
+/** The tier points of `mine` among players' answers; null without enough answers. */
+export function suggestedPoints(counts: number[], mine: number, minSample: number): number | null {
+  const total = counts.reduce((s, c) => s + c, 0);
+  if (mine === 0 || total < minSample) return null;
+  const morePopular = counts.reduce((s, c) => (c > mine ? s + c : s), 0);
+  return tierFor(morePopular / total).points;
+}
+
+function toAnswerOut(a: AnswerStatsRow, aliases: string[], suggested: number | null): AnswerOut {
+  const display = normalize(a.display_text);
+  return {
+    id: a.id,
+    display_text: a.display_text,
+    prior_count: a.prior_count,
+    points: a.points,
+    count: a.count,
+    suggested_points: suggested,
+    is_gem: bool(a.is_gem),
+    trivia: a.trivia,
+    aliases: aliases.filter((x) => x !== display),
+    played: bool(a.played),
+  };
+}
+
+const ANSWER_SELECT = `SELECT a.*, coalesce(s.count, 0) AS count,
+       EXISTS (SELECT 1 FROM play_answers pa WHERE pa.answer_id = a.id) AS played
+  FROM answers a LEFT JOIN answer_stats s ON s.answer_id = a.id AND s.prompt_id = a.prompt_id`;
+
+export async function answerOut(db: D1Database, answerId: number): Promise<AnswerOut> {
+  const [answerRes, aliasRes, countsRes] = await db.batch([
+    q(db, `${ANSWER_SELECT} WHERE a.id = ?`, answerId),
+    q(db, "SELECT alias_norm FROM answer_aliases WHERE answer_id = ? ORDER BY alias_norm", answerId),
+    q(
+      db,
+      `SELECT s.count, p.min_sample
+         FROM answers a JOIN prompts p ON p.id = a.prompt_id
+         LEFT JOIN answer_stats s ON s.prompt_id = a.prompt_id
+        WHERE a.id = ?`,
+      answerId,
+    ),
+  ]);
+  const answer = rows<AnswerStatsRow>([answerRes], 0)[0];
+  if (!answer) throw notFound("Answer");
+  const others = rows<{ count: number | null; min_sample: number }>([countsRes], 0);
+  const counts = others.map((r) => r.count ?? 0);
+  const suggested = suggestedPoints(counts, answer.count, others[0]?.min_sample ?? 30);
+  return toAnswerOut(answer, rows<{ alias_norm: string }>([aliasRes], 0).map((r) => r.alias_norm), suggested);
+}
+
+export interface PromptOut extends PromptStats {
   id: number;
   text: string;
   rules_note: string | null;
@@ -108,48 +184,25 @@ export interface PromptOut {
   answers: AnswerOut[];
 }
 
-function toAnswerOut(a: AnswerRow & { played: number }, aliases: string[]): AnswerOut {
-  const display = normalize(a.display_text);
-  return {
-    id: a.id,
-    display_text: a.display_text,
-    prior_count: a.prior_count,
-    is_gem: bool(a.is_gem),
-    trivia: a.trivia,
-    aliases: aliases.filter((x) => x !== display),
-    played: bool(a.played),
-  };
-}
-
-const ANSWER_SELECT = `SELECT a.*, EXISTS (SELECT 1 FROM play_answers pa WHERE pa.answer_id = a.id) AS played FROM answers a`;
-
-export async function answerOut(db: D1Database, answerId: number): Promise<AnswerOut> {
-  const [answerRes, aliasRes] = await db.batch([
-    q(db, `${ANSWER_SELECT} WHERE a.id = ?`, answerId),
-    q(db, "SELECT alias_norm FROM answer_aliases WHERE answer_id = ? ORDER BY alias_norm", answerId),
-  ]);
-  const answer = rows<AnswerRow & { played: number }>([answerRes], 0)[0];
-  if (!answer) throw notFound("Answer");
-  return toAnswerOut(answer, rows<{ alias_norm: string }>([aliasRes], 0).map((r) => r.alias_norm));
-}
-
 export async function promptOut(db: D1Database, promptId: number): Promise<PromptOut> {
   const results = await db.batch([
     q(
       db,
-      `SELECT p.*, ${PROMPT_PLAYED("p.id")} AS played FROM prompts p WHERE p.id = ?`,
+      `SELECT p.*, ${PROMPT_PLAYED("p.id")} AS played, ${PROMPT_STATS("p.id")} FROM prompts p WHERE p.id = ?`,
       promptId,
     ),
     q(db, `${ANSWER_SELECT} WHERE a.prompt_id = ? ORDER BY a.prior_count DESC, a.id`, promptId),
     q(db, "SELECT answer_id, alias_norm FROM answer_aliases WHERE prompt_id = ? ORDER BY alias_norm", promptId),
   ]);
-  const prompt = rows<PromptRow & { played: number }>(results, 0)[0];
+  const prompt = rows<PromptRow & PromptStats & { played: number }>(results, 0)[0];
   if (!prompt) throw notFound("Prompt");
   const aliases = new Map<number, string[]>();
   for (const r of rows<{ answer_id: number; alias_norm: string }>(results, 2)) {
     if (!aliases.has(r.answer_id)) aliases.set(r.answer_id, []);
     aliases.get(r.answer_id)!.push(r.alias_norm);
   }
+  const answers = rows<AnswerStatsRow>(results, 1);
+  const counts = answers.map((a) => a.count);
   return {
     id: prompt.id,
     text: prompt.text,
@@ -157,7 +210,12 @@ export async function promptOut(db: D1Database, promptId: number): Promise<Promp
     status: prompt.status,
     min_sample: prompt.min_sample,
     played: bool(prompt.played),
-    answers: rows<AnswerRow & { played: number }>(results, 1).map((a) => toAnswerOut(a, aliases.get(a.id) ?? [])),
+    responses: prompt.responses,
+    passes: prompt.passes,
+    timeouts: prompt.timeouts,
+    answers: answers.map((a) =>
+      toAnswerOut(a, aliases.get(a.id) ?? [], suggestedPoints(counts, a.count, prompt.min_sample)),
+    ),
   };
 }
 
@@ -299,6 +357,8 @@ async function checkDisplay(db: D1Database, promptId: number, text: string, answ
 export interface AnswerIn {
   display_text: string;
   prior_count?: number;
+  /** Fixed points (10/30/60/85/100), or null to score by rarity. */
+  points?: number | null;
   is_gem?: boolean;
   trivia?: string | null;
   aliases?: string[] | null;
@@ -319,10 +379,11 @@ export async function createAnswer(db: D1Database, promptId: number, data: Answe
   const [inserted] = await db.batch([
     q(
       db,
-      "INSERT INTO answers (prompt_id, display_text, prior_count, is_gem, trivia) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO answers (prompt_id, display_text, prior_count, points, is_gem, trivia) VALUES (?, ?, ?, ?, ?, ?)",
       promptId,
       display,
       data.prior_count ?? 0,
+      data.points ?? null,
       data.is_gem ?? false,
       clean(data.trivia),
     ),
@@ -337,6 +398,7 @@ export async function updateAnswer(db: D1Database, answerId: number, changes: Pa
   const next = { ...answer };
   if (changes.display_text != null) next.display_text = await checkDisplay(db, answer.prompt_id, changes.display_text, answer.id);
   if (changes.prior_count != null) next.prior_count = changes.prior_count;
+  if ("points" in changes) next.points = changes.points ?? null;
   if (changes.is_gem != null) next.is_gem = changes.is_gem ? 1 : 0;
   if ("trivia" in changes) next.trivia = clean(changes.trivia);
 
@@ -353,9 +415,10 @@ export async function updateAnswer(db: D1Database, answerId: number, changes: Pa
   await db.batch([
     q(
       db,
-      "UPDATE answers SET display_text = ?, prior_count = ?, is_gem = ?, trivia = ? WHERE id = ?",
+      "UPDATE answers SET display_text = ?, prior_count = ?, points = ?, is_gem = ?, trivia = ? WHERE id = ?",
       next.display_text,
       next.prior_count,
+      next.points,
       next.is_gem,
       next.trivia,
       answer.id,
