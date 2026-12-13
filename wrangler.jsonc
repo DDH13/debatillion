@@ -6,6 +6,8 @@
   "main": "backend/src/index.ts",
   "compatibility_date": "2026-12-01",
   "minify": true,
+  // Keep preview URLs (*-debatillion.<subdomain>.workers.dev) off; deploy would otherwise re-enable them.
+  "preview_urls": false,
   "observability": { "enabled": true },
   "assets": {
     "directory": "frontend/dist",
