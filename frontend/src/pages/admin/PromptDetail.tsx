@@ -149,6 +149,23 @@ export function PromptDetail({ id, onChanged, onDeleted }: Props) {
             </span>
           )}
         </div>
+        <p className="admin__stats" aria-label="Player activity">
+          <span>
+            <b>{prompt.responses}</b> answered
+          </span>
+          <span>
+            <b>{prompt.passes}</b> passed
+          </span>
+          <span>
+            <b>{prompt.timeouts}</b> timed out
+          </span>
+          {prompt.responses < prompt.min_sample && (
+            <span className="muted">
+              “players say” needs {prompt.min_sample - prompt.responses} more answer
+              {prompt.min_sample - prompt.responses === 1 ? "" : "s"}
+            </span>
+          )}
+        </p>
         {error && (
           <p className="admin__error" role="alert">
             {error}
@@ -177,7 +194,12 @@ export function PromptDetail({ id, onChanged, onDeleted }: Props) {
           </PixelButton>
         </PromptForm>
       </div>
-      <AnswerTable promptId={prompt.id} answers={prompt.answers} onAnswersChange={setAnswers} />
+      <AnswerTable
+        promptId={prompt.id}
+        responses={prompt.responses}
+        answers={prompt.answers}
+        onAnswersChange={setAnswers}
+      />
       <CsvImport
         promptId={prompt.id}
         onImported={() => {

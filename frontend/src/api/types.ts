@@ -116,7 +116,15 @@ export interface Logbook {
 
 export type PromptStatus = "draft" | "approved" | "retired";
 
-export interface AdminPromptSummary {
+/** What players did with a prompt. */
+export interface AdminPromptStats {
+  /** Accepted answers. */
+  responses: number;
+  passes: number;
+  timeouts: number;
+}
+
+export interface AdminPromptSummary extends AdminPromptStats {
   id: number;
   text: string;
   status: PromptStatus;
@@ -128,8 +136,14 @@ export interface AdminPromptSummary {
 export interface AdminAnswer {
   id: number;
   display_text: string;
-  /** The answer's score: its starting popularity count. */
+  /** The answer's score: its starting popularity count (used only when `points` is null). */
   prior_count: number;
+  /** Fixed points (10/30/60/85/100) the answer always scores, or null to score by rarity. */
+  points: number | null;
+  /** How many players gave this answer. */
+  count: number;
+  /** The points its popularity among players gives; null before min_sample answers or if nobody gave it. */
+  suggested_points: number | null;
   is_gem: boolean;
   trivia: string | null;
   /** Normalised extra aliases. The display text always matches too. */
@@ -137,7 +151,7 @@ export interface AdminAnswer {
   played: boolean;
 }
 
-export interface AdminPrompt {
+export interface AdminPrompt extends AdminPromptStats {
   id: number;
   text: string;
   rules_note: string | null;
@@ -157,6 +171,7 @@ export interface AdminPromptIn {
 export interface AdminAnswerIn {
   display_text: string;
   prior_count?: number;
+  points?: number | null;
   is_gem?: boolean;
   trivia?: string | null;
   aliases?: string[];

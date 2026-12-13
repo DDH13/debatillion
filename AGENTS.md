@@ -20,8 +20,8 @@ npm run seed                # import backend/seed/prompts.yaml via the admin API
 npx wrangler deploy --dry-run
 ```
 
-`npm run deploy`, `db:migrate:remote` and `seed -- --url <deployed>` touch production; only run
-them when asked. The admin key comes from `.dev.vars` locally and the `ADMIN_KEY` secret in production.
+`npm run deploy`, `db:migrate:remote`, `db:reset:remote` (wipes all production data) and
+`seed -- --url <deployed>` touch production; only run them when asked. The admin key comes from `.dev.vars` locally and the `ADMIN_KEY` secret in production.
 
 Use npm 10's `npm ci`/`npm install` with the committed lockfiles. Resolving the backend's
 dependency tree from scratch crashes npm 10's peer resolver (`edgesOut` error); `npx npm@11 install`
@@ -61,11 +61,14 @@ works for adding packages.
 - **Clock:** only the server's clock counts. `served_at` is stamped by the server, and re-serving
   a prompt returns the original `served_at`. An answer after 25 s + 2 s grace is `timed_out`.
   Never accept a client timestamp.
-- **Scoring:** counters move in the trigger `trg_play_answers_count_accepted` (answer_stats
+- **Scoring:** an answer with fixed `points` (10/30/60/85/100, set by the importer from the
+  sheet) always scores exactly that tier, never provisional, whatever players pick. The Wrapped
+  seed sets points on every answer. Answers without `points` are scored by rarity: counters move in the trigger `trg_play_answers_count_accepted` (answer_stats
   before prompt_stats) when an answer is accepted. `effective = prior_count + count`. Tier
   thresholds and points are constants in `services/scoring.ts`. Below `min_sample` a score is
-  provisional and can't reach Silver Bullet. Once `final_points` exists after a rescore, results
-  and the logbook prefer it.
+  provisional and can't reach Silver Bullet. The points shown when a player answers are final:
+  the nightly cron does not rescore. Only a manual `POST /admin/rounds/{id}/rescore` sets
+  `final_points`, which results and the logbook then prefer.
 - **Matching:** `normalize()` must be used for both imported aliases and player input. Any change
   to it means existing aliases must be re-imported. Fuzzy matches are only ever *suggestions*;
   a confirm is accepted only if the typed text still maps to that answer id.

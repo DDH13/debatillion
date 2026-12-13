@@ -26,7 +26,7 @@ import { GameError, notFound, pyRound } from "./errors";
 import { matchAnswer } from "./matching";
 import { refreshPlayerTotals } from "./players";
 import { roundOutStmt, toRoundOut, type RoundOut } from "./rounds";
-import { scoreAnswer, TIERS_BY_KEY } from "./scoring";
+import { fixedScore, scoreAnswer, TIERS_BY_KEY } from "./scoring";
 import { shareText } from "./share";
 import { applyDailyFinish, displayedStreak } from "./streaks";
 
@@ -277,13 +277,14 @@ export async function submitAnswer(
     return answerOut({ status: "rejected", seconds_remaining: remaining });
   }
 
-  // Accept. Score against the distribution including this answer; the counters move in
-  // the same statement as the accept (trigger trg_play_answers_count_accepted).
+  // Accept. An answer with fixed points scores them; any other is scored against the
+  // distribution including this answer. The counters move in the same statement as the
+  // accept (trigger trg_play_answers_count_accepted).
   const answerId = match.answerId!;
   const [distRes, totalRes] = await db.batch([
     q(
       db,
-      `SELECT a.id, a.prior_count + coalesce(s.count, 0) AS effective
+      `SELECT a.id, a.points, a.prior_count + coalesce(s.count, 0) AS effective
          FROM answers a LEFT JOIN answer_stats s ON s.answer_id = a.id AND s.prompt_id = a.prompt_id
         WHERE a.prompt_id = ?`,
       pa.prompt_id,
@@ -295,10 +296,12 @@ export async function submitAnswer(
       pa.prompt_id,
     ),
   ]);
-  const distribution = new Map(rows<{ id: number; effective: number }>([distRes], 0).map((r) => [r.id, r.effective]));
+  const dist = rows<{ id: number; points: number | null; effective: number }>([distRes], 0);
+  const fixed = dist.find((r) => r.id === answerId)?.points ?? null;
+  const distribution = new Map(dist.map((r) => [r.id, r.effective]));
   distribution.set(answerId, (distribution.get(answerId) ?? 0) + 1);
   const { min_sample, total } = rows<{ min_sample: number; total: number }>([totalRes], 0)[0];
-  const score = scoreAnswer(distribution, answerId, total + 1, min_sample);
+  const score = fixed !== null ? fixedScore(fixed) : scoreAnswer(distribution, answerId, total + 1, min_sample);
 
   const res = await q(
     db,

@@ -4,6 +4,20 @@ import type { AdminPromptSummary, PromptStatus } from "../../api/types";
 import { PixelButton } from "../../components/PixelButton";
 import { useFail } from "./context";
 
+type Sort = "id" | "responses" | "skipped";
+
+const SORTS: [Sort, string][] = [
+  ["id", "Prompt order"],
+  ["responses", "Most answered"],
+  ["skipped", "Most passed or timed out"],
+];
+
+const sortKey: Record<Sort, (r: AdminPromptSummary) => number> = {
+  id: (r) => -r.id,
+  responses: (r) => r.responses,
+  skipped: (r) => r.passes + r.timeouts,
+};
+
 interface Props {
   selected: string | null;
   version: number;
@@ -15,6 +29,7 @@ export function PromptList({ selected, version, onSelect }: Props) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<PromptStatus | "">("");
+  const [sort, setSort] = useState<Sort>("id");
   const [rows, setRows] = useState<AdminPromptSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +78,13 @@ export function PromptList({ selected, version, onSelect }: Props) {
           <option value="draft">Draft</option>
           <option value="retired">Retired</option>
         </select>
+        <select className="admin__input" aria-label="Sort prompts" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          {SORTS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
       </div>
       {error && (
         <p className="admin__error" role="alert">
@@ -73,7 +95,7 @@ export function PromptList({ selected, version, onSelect }: Props) {
       {rows && rows.length === 0 && <p className="muted">No prompts match.</p>}
       {rows && rows.length > 0 && (
         <ul className="admin__prompts">
-          {rows.map((r) => (
+          {[...rows].sort((a, b) => sortKey[sort](b) - sortKey[sort](a) || a.id - b.id).map((r) => (
             <li key={r.id}>
               <button
                 type="button"
@@ -85,6 +107,11 @@ export function PromptList({ selected, version, onSelect }: Props) {
                 <span className="admin__prompt-meta">
                   <span className={`tag tag--${r.status}`}>{r.status}</span>
                   <span>{r.answer_count} answers</span>
+                  {r.responses + r.passes + r.timeouts > 0 && (
+                    <span title="Players who answered / passed or ran out of time">
+                      {r.responses} played{r.passes + r.timeouts > 0 ? ` · ${r.passes + r.timeouts} skipped` : ""}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>

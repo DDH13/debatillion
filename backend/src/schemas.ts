@@ -3,12 +3,17 @@
  * Uses zod/mini, which tree-shakes to a fraction of full zod's size in the Worker bundle.
  */
 import { z } from "zod/mini";
+import { TIER_POINTS } from "./services/scoring";
 
 export const PROMPT_STATUSES = ["draft", "approved", "retired"] as const;
 
 const str = (min: number, max: number) => z.string().check(z.minLength(min), z.maxLength(max));
 const optNull = <T extends z.core.SomeType>(schema: T) => z.optional(z.nullable(schema));
 const intBetween = (min: number, max = Number.MAX_SAFE_INTEGER) => z.int().check(z.gte(min), z.lte(max));
+/** Fixed points: one of the tiers' points, or null to score by rarity. */
+const fixedPoints = z.nullable(
+  z.int().check(z.refine((v) => TIER_POINTS.includes(v), `Input should be one of ${TIER_POINTS.join(", ")}`)),
+);
 
 export const PlayerCreate = z.object({
   display_name: optNull(str(0, 40)),
@@ -37,15 +42,20 @@ export const AdminPromptPatch = z.object({
 export const AdminAnswerIn = z.object({
   display_text: str(1, 200),
   prior_count: z.optional(intBetween(0)),
+  points: z.optional(fixedPoints),
   is_gem: z.optional(z.boolean()),
   trivia: optNull(str(0, 1000)),
   aliases: z.optional(z.array(z.string())),
 });
 
-/** Only the fields sent are changed. `aliases`, when sent, replaces the full list of extra aliases. */
+/**
+ * Only the fields sent are changed. `aliases`, when sent, replaces the full list of extra aliases.
+ * `points: null` clears fixed points (the answer is scored by rarity again).
+ */
 export const AdminAnswerPatch = z.object({
   display_text: optNull(str(1, 200)),
   prior_count: optNull(intBetween(0)),
+  points: z.optional(fixedPoints),
   is_gem: optNull(z.boolean()),
   trivia: optNull(str(0, 1000)),
   aliases: optNull(z.array(z.string())),

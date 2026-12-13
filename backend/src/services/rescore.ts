@@ -1,7 +1,7 @@
 /** Recompute final points for a round once its distribution has settled. */
 import { all, jsonList, q, type Outcome } from "../db";
 import { refreshPlayerTotals } from "./players";
-import { scoreAnswer } from "./scoring";
+import { fixedScore, scoreAnswer } from "./scoring";
 
 /**
  * Set final_points/final_tier on every prompt of the round's finished plays, and
@@ -28,7 +28,7 @@ export async function rescoreRound(db: D1Database, roundId: number): Promise<num
     ),
     q(
       db,
-      `SELECT a.prompt_id, a.id, a.prior_count + coalesce(s.count, 0) AS effective
+      `SELECT a.prompt_id, a.id, a.points, a.prior_count + coalesce(s.count, 0) AS effective
          FROM answers a LEFT JOIN answer_stats s ON s.answer_id = a.id AND s.prompt_id = a.prompt_id
         WHERE a.prompt_id IN (SELECT prompt_id FROM round_prompts WHERE round_id = ?)`,
       roundId,
@@ -43,9 +43,11 @@ export async function rescoreRound(db: D1Database, roundId: number): Promise<num
   ]);
 
   const distributions = new Map<number, Map<number, number>>();
-  for (const r of distRes.results as { prompt_id: number; id: number; effective: number }[]) {
+  const fixedPoints = new Map<number, number>();
+  for (const r of distRes.results as { prompt_id: number; id: number; points: number | null; effective: number }[]) {
     if (!distributions.has(r.prompt_id)) distributions.set(r.prompt_id, new Map());
     distributions.get(r.prompt_id)!.set(r.id, r.effective);
+    if (r.points !== null) fixedPoints.set(r.id, r.points);
   }
   const prompts = new Map(
     (promptRes.results as { id: number; min_sample: number; total: number }[]).map((p) => [p.id, p]),
@@ -65,7 +67,11 @@ export async function rescoreRound(db: D1Database, roundId: number): Promise<num
       continue;
     }
     const prompt = prompts.get(pa.prompt_id)!;
-    const score = scoreAnswer(distributions.get(pa.prompt_id) ?? new Map(), pa.answer_id, prompt.total, prompt.min_sample);
+    const fixed = fixedPoints.get(pa.answer_id);
+    const score =
+      fixed !== undefined
+        ? fixedScore(fixed)
+        : scoreAnswer(distributions.get(pa.prompt_id) ?? new Map(), pa.answer_id, prompt.total, prompt.min_sample);
     answerUpdates.push({ id: pa.id, fp: score.points, ft: score.tier.key, pv: score.provisional });
     totals.set(pa.play_id, (totals.get(pa.play_id) ?? 0) + score.points);
   }

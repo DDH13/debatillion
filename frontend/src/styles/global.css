@@ -1684,6 +1684,9 @@ input {
 .admin__input[aria-invalid="true"] {
   border-color: var(--magenta);
 }
+.admin__input:disabled {
+  opacity: 0.4;
+}
 
 .admin-gate {
   gap: 14px;
@@ -1863,15 +1866,62 @@ input {
   vertical-align: middle;
   border-bottom: 1px solid rgba(29, 42, 82, 0.6);
 }
-.admin__table:not(.admin__table--preview) td:nth-child(1) {
+.admin__col-answer {
   min-width: 170px;
 }
-.admin__table:not(.admin__table--preview) td:nth-child(4) {
+.admin__col-points {
+  min-width: 170px;
+}
+.admin__col-trivia {
   min-width: 220px;
   width: 40%;
 }
-.admin__table:not(.admin__table--preview) td:nth-child(5) {
+.admin__col-aliases {
   min-width: 150px;
+}
+.admin__num.admin__players {
+  width: auto;
+  min-width: 110px;
+  white-space: nowrap;
+}
+.admin__players > span {
+  display: block;
+}
+.admin__suggest {
+  font-size: 0.95rem;
+  color: var(--gold);
+}
+.admin__use,
+.admin__sort {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+.admin__use {
+  margin-left: 6px;
+  text-decoration: underline;
+}
+.admin__sort:hover,
+.admin__use:hover,
+.admin__sort:focus-visible,
+.admin__use:focus-visible {
+  color: var(--cyan);
+}
+.admin__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.admin__stats b {
+  color: var(--text);
+  font-weight: normal;
 }
 .admin__table--preview td:nth-child(4) {
   width: 55%;

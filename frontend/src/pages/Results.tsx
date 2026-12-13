@@ -150,7 +150,6 @@ export function Results() {
             <PixelFlame /> {r.streak} day streak
           </p>
         ) : null}
-        {!r.rescored && <p className="muted" style={{ fontSize: "1rem" }}>Provisional. Final verdict after the day closes.</p>}
         <div className="clipping">
           <p className="clipping__text">{r.share_text}</p>
           <PixelButton onClick={share}>COPY / SHARE</PixelButton>

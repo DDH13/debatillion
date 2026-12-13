@@ -109,12 +109,12 @@ describe("Results page", () => {
     const row = await screen.findByRole("button", { name: /Prompt number 1/ });
     expect(row).toHaveAttribute("aria-expanded", "false");
     expect(row).toHaveTextContent("Nobody else gave this");
-    expect(screen.queryByText(/provisional: the final tier/)).toBeNull();
+    expect(screen.queryByText(/provisional: Silver Bullet unlocks/)).toBeNull();
     await userEvent.click(row);
     expect(row).toHaveAttribute("aria-expanded", "true");
     const detail = document.getElementById("board-1")!;
     expect(within(detail).getByText("ESOTERIC THEORY · 4 of 5")).toBeInTheDocument();
-    expect(within(detail).getByText(/provisional: the final tier comes after the day closes/)).toBeInTheDocument();
+    expect(within(detail).getByText(/provisional: Silver Bullet unlocks once more players have answered/)).toBeInTheDocument();
     expect(within(detail).getByText("★ Gem of the day: We")).toBeInTheDocument();
     expect(detail.querySelectorAll(".rarity__step.is-lit")).toHaveLength(4);
     await userEvent.click(row);

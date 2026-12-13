@@ -1,126 +1,143 @@
 #!/usr/bin/env python3
-"""Turn the "Wrapped krillion answers" sheet (CSV export) into seed YAML.
+"""Turn the "Wrapped krillion answers" Google Sheet into seed YAML.
 
-    python3 scripts/wrapped-csv-to-yaml.py "<sheet>.csv" backend/seed/wrapped.yaml
+    # File > Download > Microsoft Excel (.xlsx), then:
+    python3 scripts/wrapped-sheet-to-yaml.py "Wrapped krillion answers.xlsx" backend/seed/wrapped.yaml
     npm run seed -- --file backend/seed/wrapped.yaml --schedule 0
 
-Each category is an answer column followed by a points column (10/30/60/85/100; 15 ranks
-just below the 10s). Priors are searched so every answer starts in the tier the sheet
-gives it, checked with the same percentile formula as backend/src/services/scoring.ts.
-Prints one line per prompt with its priors and any answers that miss their tier.
+The input may also be a folder of per-tab CSVs named "<tab name>.csv".
+
+Each tab is one prompt. Row 1 holds the question, and each row after it holds one answer:
+  A = display text, B = points (10/30/60/85/100; 15 ranks just below the 10s; blank = 85),
+  C = aliases, comma-separated, D = trivia shown after the round (optional).
+Prompt text comes from row 1 (or PROMPTS below). Tabs whose name contains "NOT USING" are
+skipped. The importer keys prompts by text, so a changed question imports as a new prompt:
+reseed with `npm run db:reset[:remote]` rather than importing on top.
+Each answer gets fixed `points`, so it always scores what the sheet gives it, whatever
+players pick (15 scores 10; it is not a tier). Prints one line per prompt with its answer
+count per points value, and duplicates or aliases that were dropped.
 """
-import csv, os, re, sys, unicodedata, json
+import csv, os, re, sys, unicodedata, json, zipfile
+import xml.etree.ElementTree as ET
 if len(sys.argv) != 3: sys.exit(__doc__)
 SRC, OUT = os.path.expanduser(sys.argv[1]), sys.argv[2]
-rows = list(csv.reader(open(SRC, encoding="utf-8-sig")))
 
-CATS = [  # (text col, points col, prompt text, rules)
- (0, 1,  "Name a country that has broken at WSDC since 2017", None),
- (3, 4,  "Name a country Sri Lanka has faced at WSDC since 2020", None),
- (6, 7,  "Name a WSDC motion theme", "Broad themes, e.g. Economics"),
- (9, 10, "Name a debater who has won a Best Speaker award on the Sri Lankan school circuit since 2017", None),
- (12,13, "Name a piece of WSDC debate lingo", "e.g. Proposition, Argument"),
- (15,17, "Name a member of the Sri Lankan national debate team", None),
- (19,20, "Name a school that has broken at a Sri Lankan schools tournament", None),
- (22,23, "Name any logical fallacy", "Formal or informal; Latin or English names"),
- (25,26, "Name a Sri Lankan national team or development squad coach", None),
-]
-SHORT_NAMES = {9, 15, 19, 25}   # people and schools: match "Chanidu", "Wycherly"
-BLANK_POINTS = 85   # 'Charity', 'Latin America' have no points in the sheet
-EXTRA_ALIASES = {
- "united states": ["USA", "US", "America", "United States of America"],
- "usa": ["United States", "US", "America", "United States of America"],
- "united arab emirates": ["UAE"], "uae": ["United Arab Emirates"],
- "czechia": ["Czech Republic"], "south korea": ["Korea", "Republic of Korea"],
- "hong kong": ["HK"],
- "strawman": ["Straw man", "Straw man fallacy"],
- "ad hominem": ["Argumentum ad hominem"],
- "c m s ladies college": ["CMS Ladies College"],
- "s thomas college mount lavinia": ["S. Thomas' College", "St Thomas College", "STC Mount Lavinia"],
+SKIP = {"Finalized list"}   # the old all-in-one layout
+# tab -> prompt overrides: text, rules, short_names (people and schools: match "Chanidu")
+PROMPTS = {
+ "Best Speakers SL": {"short_names": True},
+ "National Team members": {"short_names": True},
+ "Schools that have broken": {"short_names": True},
+ "Coaches": {"short_names": True},
+ "Judges": {"short_names": True},
 }
+BLANK_POINTS = 85   # answers such as 'Charity' have no points in the sheet
+# sheet points -> fixed game points; 15 ("just below the 10s") is not a tier and scores 10
+SHEET_POINTS = {10: 10, 15: 10, 30: 30, 60: 60, 85: 85, 100: 100}
+
 def norm(t):
+    """Python twin of backend/src/services/normalize.ts."""
     t = unicodedata.normalize("NFKD", t); t = "".join(c for c in t if not unicodedata.combining(c))
-    w = [x for x in re.split(r"[^\w]+|_", t.lower().replace("&", " and ")) if x]
+    w = [x for x in re.split(r"[^\w]+|_", t.casefold().replace("&", " and ")) if x]
     while len(w) > 1 and w[0] in ("the", "a", "an"): w = w[1:]
     return " ".join(w)
 
-# full names known from the team/coach columns, for first-name aliases on the Best Speaker list
-full_names = [re.sub(r"\s*:\s*\d+\s*$", "", r[c]).strip() for r in rows[1:] for c in (15, 25) if len(r) > c and r[c].strip()]
-by_first = {}
-for n in full_names: by_first.setdefault(norm(n).split()[0], set()).add(n)
+def read_xlsx(path):
+    """{tab name: rows of cell strings}, in workbook order, with the standard library only."""
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+    z = zipfile.ZipFile(path)
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+            shared.append("".join(t.text or "" for t in si.iter(f"{{{ns['m']}}}t")))
+    rels = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+    tabs = {}
+    for sh in ET.fromstring(z.read("xl/workbook.xml")).find("m:sheets", ns):
+        target = rels[sh.get(f"{{{ns['r']}}}id")].lstrip("/")
+        target = target if target.startswith("xl/") else "xl/" + target
+        rows = []
+        for row in ET.fromstring(z.read(target)).iter(f"{{{ns['m']}}}row"):
+            r = int(row.get("r")) - 1
+            while len(rows) <= r: rows.append([])
+            for c in row.findall("m:c", ns):
+                col = 0
+                for ch in re.match(r"[A-Z]+", c.get("r")).group(): col = col * 26 + ord(ch) - 64
+                t, v = c.get("t"), c.find("m:v", ns)
+                if t == "inlineStr": val = "".join(x.text or "" for x in c.iter(f"{{{ns['m']}}}t"))
+                elif v is None: val = ""
+                elif t == "s": val = shared[int(v.text)]
+                else: val = v.text or ""
+                if re.fullmatch(r"-?\d+\.0+", val): val = val.split(".")[0]
+                cells = rows[r]
+                while len(cells) < col: cells.append("")
+                cells[col - 1] = val
+        tabs[sh.get("name")] = rows
+    return tabs
 
-TIER0 = [(0.4, 10), (0.7, 30), (0.9, 60), (0.98, 85), (9, 100)]
-BANDS = {10: (0.0, 0.4), 15: (0.0, 0.4), 30: (0.4, 0.7), 60: (0.7, 0.9), 85: (0.9, 0.98), 100: (0.98, 9)}
-def priors(groups):
-    """Search integer per-answer priors (strictly decreasing by rarity) that put every group
-    inside its tier band with the widest margin. 100-point answers get 0."""
-    import itertools
-    gs = [(p, n) for p, n in groups if n and p != 100]
-    has100 = any(p == 100 and n for p, n in groups)
-    best = None
-    # each value is a ratio to the next rarer group; search ratios 1.1..12
-    ratios = [1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6, 8, 10, 12]
-    for rs in itertools.product(ratios, repeat=len(gs) - 1):
-        for low in (2, 3, 4):
-            v = [float(low)]
-            for r in reversed(rs): v.insert(0, v[0] * r)
-            v = [round(x) for x in v]
-            if any(a <= b for a, b in zip(v, v[1:])): continue
-            T = sum(n * x for (p, n), x in zip(gs, v)); acc = 0; margin = 9
-            for (p, n), x in zip(gs, v):
-                pct = acc / T; lo, hi = BANDS[p]
-                if p == 15: lo, hi = 0.0, 0.7          # 15s may land in Stock or Fine
-                if not (lo <= pct < hi): margin = -1; break
-                if p not in (10,): margin = min(margin, (pct - lo) / (hi - lo), (hi - pct) / (hi - lo))
-                acc += n * x
-            if margin < 0: continue
-            key = (round(margin, 2), -T)
-            if best is None or key > best[0]: best = (key, v)
-    assert best, groups
-    out = {p: x for (p, n), x in zip(gs, best[1])}; out[100] = 0
-    return out
+def read_csv_dir(path):
+    return {f[:-4]: list(csv.reader(open(os.path.join(path, f), encoding="utf-8-sig")))
+            for f in sorted(os.listdir(path)) if f.lower().endswith(".csv")}
 
-TIER = [(0.4, 10), (0.7, 30), (0.9, 60), (0.98, 85), (9, 100)]
-def tier(pct): return next(p for u, p in TIER if pct < u)
+tabs = read_csv_dir(SRC) if os.path.isdir(SRC) else read_xlsx(SRC)
+cell = lambda r, i: r[i].strip() if len(r) > i else ""
 
-lines = ["# Generated by scripts/wrapped-csv-to-yaml.py from the 'Wrapped krillion answers' sheet.",
-         "# Priors are set so each answer starts in the tier the sheet gives it (10/30/60/85/100);",
-         "# 100-point answers start at 0. 15-point answers rank just below the 10s.",
+lines = ["# Generated by scripts/wrapped-sheet-to-yaml.py from the 'Wrapped krillion answers' sheet.",
+         "# Every answer has fixed points (10/30/60/85/100): it always scores exactly that,",
+         "# whatever players pick. The sheet's 15-point answers score 10.",
          "# Import: npm run seed -- --file backend/seed/wrapped.yaml --schedule 0", "", "prompts:"]
 report = []
-for c, pc, text, rules in CATS:
-    seen, items = set(), []
+for tab, rows in tabs.items():
+    if tab in SKIP or "NOT USING" in tab.upper() or not rows: continue
+    cfg = PROMPTS.get(tab, {})
+    text = cfg.get("text") or cell(rows[0], 0).rstrip(". ")
+    if not text: report.append(f"skipped tab {tab!r}: no question in A1"); continue
+    seen, items, trivias = {}, [], {}   # norm -> index into items; norm -> trivia
     for r in rows[1:]:
-        if len(r) <= c or not r[c].strip(): continue
-        name = re.sub(r"\s*:\s*\d+\s*$", "", r[c]).strip()
-        pts = int(r[pc]) if r[pc].strip() else BLANK_POINTS
-        if norm(name) in seen: report.append(f"  dropped duplicate {name!r} ({pts}) in {text!r}"); continue
-        seen.add(norm(name)); items.append((name, pts))
-    order = [10, 15, 30, 60, 85, 100]
-    groups = [(p, sum(1 for _, q in items if q == p)) for p in order]
-    pr = priors(groups)
-    vals = [pr[p] for p, n in groups if n]
-    assert vals == sorted(vals, reverse=True) and len(set(vals)) == len(vals), (text, pr)
-    # verify with the game's formula
-    dist = [pr[p] for _, p in items]; T = sum(dist); bad = []
-    for (name, p), v in zip(items, dist):
-        got = tier(sum(x for x in dist if x > v) / T)
-        want = got if p == 15 and got in (10, 30) else p
-        if got != want: bad.append((name, p, got))
-    report.append(f"{text}: {len(items)} answers, priors {pr}, mismatches {bad}")
-    allnorm = {norm(n) for n, _ in items}
+        name = re.sub(r"\s+", " ", cell(r, 0))
+        if not name: continue
+        pts = cell(r, 1)
+        pts = int(float(pts)) if pts else BLANK_POINTS
+        aliases = [re.sub(r"\s+", " ", a).strip() for a in cell(r, 2).split(",") if a.strip()]
+        trivia = re.sub(r"\s+", " ", cell(r, 3))
+        if trivia: trivias[norm(name)] = trivia
+        n = norm(name)
+        if n in seen:   # same answer listed twice: keep the first, merge its aliases
+            report.append(f"  {tab}: dropped duplicate {name!r} ({pts})")
+            items[seen[n]][2].extend(aliases); continue
+        seen[n] = len(items); items.append((name, pts, aliases))
+    if not items: report.append(f"skipped tab {tab!r}: no answers"); continue
+
+    # Every alias must belong to one answer only (the importer rejects the file otherwise).
+    answer_norms = set(seen)
+    claims = {}
+    for name, _, aliases in items:
+        for a in aliases: claims.setdefault(norm(a), set()).add(norm(name))
+    clean = []
+    for name, pts, aliases in items:
+        keep, own = [], {norm(name)}
+        for a in aliases:
+            n = norm(a)
+            if not n or n in own: continue
+            if n in answer_norms or len(claims[n]) > 1:
+                report.append(f"  {tab}: dropped alias {a!r} of {name!r} (matches another answer)"); continue
+            own.add(n); keep.append(a)
+        clean.append((name, pts, keep))
+
+    odd = sorted({q for _, q, _ in clean if q not in SHEET_POINTS})
+    assert not odd, f"{tab}: points must be one of {sorted(SHEET_POINTS)}, got {odd}"
+    clean = [(name, SHEET_POINTS[p], al) for name, p, al in clean]
+    counts = {p: sum(1 for _, q, _ in clean if q == p) for p in (10, 30, 60, 85, 100)}
+    report.append(f"{text}: {len(clean)} answers, {sum(len(a) for *_, a in clean)} aliases, {len(trivias)} trivia, points {counts}")
+
     lines.append(f"  - text: {json.dumps(text)}")
-    if c in SHORT_NAMES: lines.append("    short_names: true")
-    if rules: lines.append(f"    rules: {json.dumps(rules)}")
+    if cfg.get("short_names"): lines.append("    short_names: true")
+    if cfg.get("rules"): lines.append(f"    rules: {json.dumps(cfg['rules'])}")
     lines.append("    answers:")
-    for name, p in items:
-        al = [a for a in EXTRA_ALIASES.get(norm(name), [])]
-        if c == 9 and len(norm(name).split()) == 1 and len(by_first.get(norm(name), ())) == 1:
-            al.append(next(iter(by_first[norm(name)])))
-        al = [a for a in dict.fromkeys(al) if norm(a) not in allnorm and norm(a) != norm(name)]
-        for a in al: allnorm.add(norm(a))
-        d = {"text": name, "prior": pr[p]}
+    for name, p, al in clean:
+        d = {"text": name, "points": p}
         if al: d["aliases"] = al
+        if trivias.get(norm(name)): d["trivia"] = trivias[norm(name)]
         lines.append("      - " + json.dumps(d, ensure_ascii=False))
     lines.append("")
 open(OUT, "w").write("\n".join(lines))

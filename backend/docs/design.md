@@ -5,7 +5,7 @@
 > Postgres build, which is in git history. What changed in the port:
 >
 > - **Runtime:** TypeScript on a Worker (Hono). One Worker serves the frontend's static assets,
->   the `/v1` API and a nightly cron (schedule dailies, rescore yesterday).
+>   the `/v1` API and a nightly cron (schedule dailies).
 > - **Database:** D1 (SQLite), `backend/migrations/0001_initial.sql`. Same tables and constraints.
 >   Enums became `TEXT` + `CHECK`, timestamps became ISO-8601 UTC text, and ids for players and
 >   plays became UUID strings.
@@ -16,12 +16,13 @@
 > - **Counters:** a trigger on `play_answers` increments `answer_stats` and then `prompt_stats` in
 >   the same statement that accepts an answer, so a double submit can't count twice. The score is
 >   computed from the distribution read just before (plus this answer). Two simultaneous accepts
->   of the same prompt may each miss the other's +1; the nightly rescore settles it.
+>   of the same prompt may each miss the other's +1; scores are not rescored, so that stands.
 > - **Fuzzy matching:** pg_trgm is replaced by a pg_trgm-compatible trigram `similarity()` in
 >   TypeScript, run over the prompt's aliases (a few dozen rows). `test/golden.json` pins it,
 >   `normalize()` and matching to the Postgres outputs.
 > - **CLI:** `import-prompts` became `npm run seed` (through the admin API). `schedule-rounds` and
->   `rescore` became the cron plus the existing admin endpoints.
+>   `rescore` became the cron and the admin endpoints. The cron no longer rescores: scores
+>   are final when shown (rescoring is a manual admin action).
 
 ## Context
 Debatillion is a debate-trivia web game that works like Krillion ([krillion.io](https://krillion.io)). Every day, all players get the same 7 open prompts, for example "Name a debater who has won a best speaker award". A player has 25 s per prompt to type a valid answer. The fewer other players who gave the same answer, the more points it scores. This plan covers the backend API and database only. The frontend comes later and uses the JSON API.

@@ -1,5 +1,8 @@
 /**
- * Rarity scoring.
+ * Scoring.
+ *
+ * An answer with fixed `points` (set from the curated sheet) always scores those points and
+ * their tier. Any other answer is scored by rarity:
  *
  *   effective(a)  = prior_count + count
  *   percentile(a) = Σ effective of answers more popular than a / Σ effective of all answers
@@ -25,7 +28,8 @@ export const TIERS_BY_KEY: Record<string, Tier> = Object.fromEntries(TIERS.map((
 export const MISS_SQUARE = "⬛";
 
 export interface Score {
-  percentile: number;
+  /** null for an answer with fixed points. */
+  percentile: number | null;
   tier: Tier;
   provisional: boolean;
   points: number;
@@ -33,6 +37,15 @@ export interface Score {
 
 export function tierFor(percentile: number): Tier {
   return TIERS.find((t) => percentile < t.upper) ?? SILVER_BULLET;
+}
+
+export const TIER_POINTS: readonly number[] = TIERS.map((t) => t.points);
+
+/** The score of an answer with fixed points: always that tier, never provisional. */
+export function fixedScore(points: number): Score {
+  const tier = TIERS.find((t) => t.points === points);
+  if (!tier) throw new Error(`fixed points must be one of ${TIER_POINTS.join(", ")}, got ${points}`);
+  return { percentile: null, tier, provisional: false, points };
 }
 
 /**
