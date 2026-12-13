@@ -27,6 +27,8 @@ function NotFound() {
 
 export function App() {
   const { pathname } = useLocation();
+  // The admin console has its own plain UI: no game header, menu or CRT overlay.
+  if (pathname === "/admin") return <Admin />;
   return (
     <>
       {pathname !== "/" && (
@@ -42,7 +44,6 @@ export function App() {
         <Route path="/archive" element={<Archive />} />
         <Route path="/logbook" element={<Logbook />} />
         <Route path="/how-to-play" element={<HowTo />} />
-        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <CrtOverlay />

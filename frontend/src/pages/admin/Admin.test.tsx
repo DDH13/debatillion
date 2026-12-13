@@ -79,7 +79,7 @@ describe("admin console", () => {
     const user = userEvent.setup();
     renderAdmin();
     await user.type(screen.getByLabelText("Admin key"), "sekrit");
-    await user.click(screen.getByRole("button", { name: "UNLOCK" }));
+    await user.click(screen.getByRole("button", { name: "Unlock" }));
     expect(localStorage.getItem(ADMIN_KEY)).toBe("sekrit");
 
     await user.click(await screen.findByRole("button", { name: /Name a logical fallacy/ }));
@@ -153,9 +153,9 @@ describe("admin console", () => {
     renderAdmin("/admin?prompt=1");
 
     const stats = await screen.findByLabelText("Player activity");
-    expect(stats).toHaveTextContent("40 answered");
-    expect(stats).toHaveTextContent("3 passed");
-    expect(stats).toHaveTextContent("1 timed out");
+    expect(stats).toHaveTextContent(/Answered\s*40/);
+    expect(stats).toHaveTextContent(/Passed\s*3/);
+    expect(stats).toHaveTextContent(/Timed out\s*1/);
     expect(screen.getByText("· 75%")).toBeInTheDocument(); // 30 of 40
 
     // Sorting by players puts the most given first.
@@ -179,7 +179,7 @@ describe("admin console", () => {
       { ...summary, id: 2, text: "Busy prompt", responses: 90, passes: 4 },
     ]);
     renderAdmin();
-    const names = async () => (await screen.findAllByRole("button", { name: /prompt/ })).map((b) => b.textContent);
+    const names = async () => (await screen.findAllByRole("listitem")).map((li) => li.textContent);
     expect((await names())[0]).toMatch(/^Quiet prompt/);
     await user.selectOptions(screen.getByLabelText("Sort prompts"), "Most answered");
     expect((await names())[0]).toMatch(/^Busy prompt.*90 played · 4 skipped/);
@@ -192,7 +192,7 @@ describe("admin console", () => {
     renderAdmin("/admin?prompt=1");
 
     await user.type(await screen.findByLabelText("New answer"), "Strawman");
-    await user.click(screen.getByRole("button", { name: "+ ADD" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByText(/already matches the answer 'Straw man'/)).toBeInTheDocument();
     expect(mocked.createAnswer).toHaveBeenCalledWith(1, {
       display_text: "Strawman",
@@ -222,11 +222,11 @@ describe("admin console", () => {
     renderAdmin("/admin?prompt=1");
 
     const csv = "STRAWMAN,12\nRed herring,5,A fishy distraction\n";
-    await user.upload(await screen.findByLabelText(/CHOOSE FILE/), new File([csv], "answers.csv", { type: "text/csv" }));
+    await user.upload(await screen.findByLabelText(/Choose file/), new File([csv], "answers.csv", { type: "text/csv" }));
     expect(await screen.findByText("A fishy distraction")).toBeInTheDocument();
     expect(mocked.importCsv).toHaveBeenLastCalledWith(1, csv, true);
 
-    await user.click(screen.getByRole("button", { name: "IMPORT 2 CHANGES" }));
+    await user.click(screen.getByRole("button", { name: "Import 2 changes" }));
     expect(await screen.findByText(/Imported: 1 new, 1 updated/)).toBeInTheDocument();
     expect(mocked.importCsv).toHaveBeenLastCalledWith(1, csv, false);
     expect(mocked.prompt).toHaveBeenCalledTimes(2); // reloaded after the import
@@ -241,7 +241,7 @@ describe("admin console", () => {
     renderAdmin("/admin?prompt=1");
     await user.click(await screen.findByText("…or paste CSV"));
     await user.type(screen.getByLabelText("CSV text"), "a,1{enter}b,2{enter}c,x");
-    await user.click(screen.getByRole("button", { name: "PREVIEW" }));
+    await user.click(screen.getByRole("button", { name: "Preview" }));
     const alert = await screen.findByText(/Fix these lines/);
     expect(within(alert.parentElement!).getByText(/Line 3: score must be/)).toBeInTheDocument();
   });
@@ -253,14 +253,14 @@ describe("admin console", () => {
     mocked.prompt.mockResolvedValue(detail({ id: 5, text: "Name a famous debate", answers: [] }));
     renderAdmin("/admin?prompt=new");
     await user.type(await screen.findByLabelText("Prompt"), "Name a famous debate");
-    await user.click(screen.getByRole("button", { name: "CREATE" }));
+    await user.click(screen.getByRole("button", { name: "Create" }));
     expect(mocked.createPrompt).toHaveBeenCalledWith({
       text: "Name a famous debate",
       rules_note: null,
       status: "draft",
       min_sample: 30,
     });
-    expect(await screen.findByText("PROMPT #5")).toBeInTheDocument();
+    expect(await screen.findByText("Prompt #5")).toBeInTheDocument();
   });
 
   it("goes back to the key gate when the key is rejected", async () => {

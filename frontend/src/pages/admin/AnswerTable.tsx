@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { adminApi } from "../../api/admin";
 import type { AdminAnswer, AdminAnswerIn } from "../../api/types";
-import { PixelButton } from "../../components/PixelButton";
+import { Button } from "./Button";
 import { useFail } from "./context";
 
 interface Props {
@@ -21,35 +21,36 @@ export function AnswerTable({ promptId, responses, answers, onAnswersChange }: P
   const [byPlayers, setByPlayers] = useState(false);
   const shown = byPlayers ? [...answers].sort((a, b) => b.count - a.count) : answers;
   return (
-    <div className="panel">
-      <div className="admin__panel-head">
-        <p className="panel__title">ANSWERS · {answers.length}</p>
-        <p className="muted admin__hint">
-          Players is how many gave the answer. Below it, “players say” is the tier its popularity would
-          earn once the prompt has enough answers: USE copies it into Points. Points are fixed: the answer always scores them, whatever players pick. With points set to
-          “Popularity”, the answer is scored by rarity instead, and Score is its starting popularity:
-          higher means more common, so fewer points.
-        </p>
+    <div className="adm-card">
+      <div className="adm-card__head">
+        <h2 className="adm-h2">
+          Answers <span className="adm-count">{answers.length}</span>
+        </h2>
       </div>
-      <div className="admin__table-wrap">
-        <table className="admin__table">
+      <p className="adm-muted adm-hint">
+        <strong>Points</strong> are fixed: the answer always scores them. <strong>Players</strong> shows how many gave
+        the answer; once the prompt has enough answers, “players say” suggests the tier its popularity would earn, and
+        Use copies it into Points. <strong>Score</strong> only matters for answers scored by popularity.
+      </p>
+      <div className="adm-table-wrap">
+        <table className="adm-table">
           <thead>
             <tr>
               <th scope="col">Answer</th>
-              <th scope="col" className="admin__num" aria-sort={byPlayers ? "descending" : "none"}>
+              <th scope="col" className="adm-num" aria-sort={byPlayers ? "descending" : "none"}>
                 <button
                   type="button"
-                  className="admin__sort"
+                  className="adm-sort"
                   onClick={() => setByPlayers((v) => !v)}
                   title={byPlayers ? "Back to the prompt's order" : "Most given first"}
                 >
-                  Players {byPlayers ? "▼" : "↕"}
+                  Players {byPlayers ? "↓" : "↕"}
                 </button>
               </th>
               <th scope="col" title="Fixed points the answer always scores">
                 Points
               </th>
-              <th scope="col" className="admin__num" title="Starting popularity, used only when scored by popularity">
+              <th scope="col" className="adm-num" title="Starting popularity, used only when scored by popularity">
                 Score
               </th>
               <th scope="col" title="The curator's pick, shown on the results screen">
@@ -171,25 +172,25 @@ function PlayersCell({
   onChange: (d: Draft) => void;
   label: string;
 }) {
-  if (!answer) return <td className="admin__num muted">—</td>;
+  if (!answer) return <td className="adm-num adm-muted">—</td>;
   const share = responses > 0 ? Math.round((answer.count / responses) * 100) : 0;
   const suggested = answer.suggested_points;
   return (
-    <td className="admin__num admin__players">
+    <td className="adm-num adm-players">
       <span>
         {answer.count}
-        {answer.count > 0 && <span className="muted"> · {share}%</span>}
+        {answer.count > 0 && <span className="adm-muted"> · {share}%</span>}
       </span>
       {suggested !== null && String(suggested) !== draft.points && (
-        <span className="admin__suggest" title={`Its popularity among players gives ${TIER_NAMES[suggested]}`}>
+        <span className="adm-suggest" title={`Its popularity among players gives ${TIER_NAMES[suggested]}`}>
           players say {suggested}
           <button
             type="button"
-            className="admin__use"
+            className="adm-use"
             aria-label={`Use ${suggested} points for ${label}`}
             onClick={() => onChange({ ...draft, points: String(suggested) })}
           >
-            USE
+            Use
           </button>
         </span>
       )}
@@ -212,9 +213,9 @@ function DraftCells({
 }) {
   return (
     <>
-      <td className="admin__col-answer">
+      <td className="adm-col-answer">
         <input
-          className="admin__input"
+          className="adm-input"
           aria-label={`${label} answer`}
           value={draft.display_text}
           maxLength={200}
@@ -222,9 +223,9 @@ function DraftCells({
         />
       </td>
       <PlayersCell answer={answer} responses={responses} draft={draft} onChange={onChange} label={label} />
-      <td className="admin__col-points">
+      <td className="adm-col-points">
         <select
-          className="admin__input"
+          className="adm-input"
           aria-label={`${label} points`}
           value={draft.points}
           onChange={(e) => onChange({ ...draft, points: e.target.value })}
@@ -236,9 +237,9 @@ function DraftCells({
           ))}
         </select>
       </td>
-      <td className="admin__num">
+      <td className="adm-num">
         <input
-          className="admin__input"
+          className="adm-input"
           aria-label={`${label} score`}
           disabled={draft.points !== ""}
           title={draft.points !== "" ? "Not used: this answer has fixed points" : undefined}
@@ -248,7 +249,7 @@ function DraftCells({
           onChange={(e) => onChange({ ...draft, prior_count: e.target.value })}
         />
       </td>
-      <td className="admin__center">
+      <td className="adm-center">
         <input
           type="checkbox"
           aria-label={`${label} gem`}
@@ -256,18 +257,18 @@ function DraftCells({
           onChange={(e) => onChange({ ...draft, is_gem: e.target.checked })}
         />
       </td>
-      <td className="admin__col-trivia">
+      <td className="adm-col-trivia">
         <input
-          className="admin__input"
+          className="adm-input"
           aria-label={`${label} trivia`}
           value={draft.trivia}
           maxLength={1000}
           onChange={(e) => onChange({ ...draft, trivia: e.target.value })}
         />
       </td>
-      <td className="admin__col-aliases">
+      <td className="adm-col-aliases">
         <input
-          className="admin__input"
+          className="adm-input"
           aria-label={`${label} aliases`}
           value={draft.aliases}
           placeholder="—"
@@ -281,7 +282,7 @@ function DraftCells({
 function ErrorRow({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <tr className="admin__row-error">
+    <tr className="adm-row-error">
       <td colSpan={8} role="alert">
         {message}
       </td>
@@ -362,27 +363,33 @@ function AnswerRow({
       >
         <DraftCells draft={draft} onChange={setDraft} label={label} answer={answer} responses={responses} />
         <td>
-          <div className="admin__row-actions">
-          <PixelButton variant="chip" disabled={!dirty || !valid || busy} onClick={() => save()} aria-label={`Save ${label}`}>
-            SAVE
-          </PixelButton>
-          {dirty && (
-            <PixelButton variant="ghost" onClick={() => setDraft(toDraft(answer))} aria-label={`Undo changes to ${label}`}>
-              ↺
-            </PixelButton>
-          )}
-          <PixelButton
-            variant="ghost"
-            className="admin__danger"
-            disabled={busy || answer.played}
-            title={answer.played ? "Players have given this answer, so it can't be deleted." : undefined}
-            onClick={remove}
-            onBlur={() => setConfirmDelete(false)}
-            aria-label={confirmDelete ? `Really delete ${label}?` : `Delete ${label}`}
-          >
-            {confirmDelete ? "SURE?" : "✕"}
-          </PixelButton>
-        </div>
+          <div className="adm-row-actions">
+            <Button
+              variant={dirty ? "primary" : "secondary"}
+              small
+              disabled={!dirty || !valid || busy}
+              onClick={() => save()}
+              aria-label={`Save ${label}`}
+            >
+              Save
+            </Button>
+            {dirty && (
+              <Button variant="ghost" small onClick={() => setDraft(toDraft(answer))} aria-label={`Undo changes to ${label}`}>
+                Undo
+              </Button>
+            )}
+            <Button
+              variant={confirmDelete ? "danger" : "ghost"}
+              small
+              disabled={busy || answer.played}
+              title={answer.played ? "Players have given this answer, so it can't be deleted." : undefined}
+              onClick={remove}
+              onBlur={() => setConfirmDelete(false)}
+              aria-label={confirmDelete ? `Really delete ${label}?` : `Delete ${label}`}
+            >
+              {confirmDelete ? "Confirm" : "Delete"}
+            </Button>
+          </div>
         </td>
       </tr>
       <ErrorRow message={error} />
@@ -424,18 +431,18 @@ function NewAnswerRow({
   return (
     <>
       <tr
-        className="admin__new-row"
+        className="adm-new-row"
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") add();
         }}
       >
         <DraftCells draft={draft} onChange={setDraft} label="New" />
         <td>
-          <div className="admin__row-actions">
-          <PixelButton variant="chip" disabled={!valid || busy} onClick={add}>
-            + ADD
-          </PixelButton>
-        </div>
+          <div className="adm-row-actions">
+            <Button variant="primary" small disabled={!valid || busy} onClick={add}>
+              Add
+            </Button>
+          </div>
         </td>
       </tr>
       <ErrorRow message={error} />

@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { adminApi } from "../../api/admin";
 import { isApiError } from "../../api/client";
 import type { AnswerCsvResult, CsvLineError } from "../../api/types";
-import { PixelButton } from "../../components/PixelButton";
+import { Button } from "./Button";
 import { useFail } from "./context";
 
 function readText(file: Blob): Promise<string> {
@@ -82,48 +82,49 @@ export function CsvImport({ promptId, onImported }: { promptId: number; onImport
   const changes = preview ? preview.created + preview.updated : 0;
 
   return (
-    <div className="panel">
-      <div className="admin__panel-head">
-        <p className="panel__title">IMPORT ANSWERS FROM CSV</p>
-      </div>
-      <p className="muted admin__hint">
+    <div className="adm-card">
+      <h2 className="adm-h2">Import answers from CSV</h2>
+      <p className="adm-muted adm-hint">
         One answer per line: <code>answer,score,trivia</code>. Trivia is optional and a header row is fine. Answers
         that already exist (by text or alias) are updated; nothing is deleted. Quote any text that contains commas.
       </p>
-      <div className="admin__actions">
-        <label className="pbtn pbtn--chip admin__file">
-          CHOOSE FILE…
+      <div className="adm-actions">
+        <label className="adm-btn adm-btn--secondary adm-file">
+          Choose file…
           <input key={inputKey} type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={pick} />
         </label>
-        {source && <span className="muted">{source.name}</span>}
+        {source && <span className="adm-muted">{source.name}</span>}
       </div>
-      <details className="admin__paste">
+      <details className="adm-paste">
         <summary>…or paste CSV</summary>
         <textarea
+          className="adm-input"
           rows={5}
           aria-label="CSV text"
           placeholder={"Straw man,10,Misrepresenting an argument\nAd hominem,8"}
           value={pasted}
           onChange={(e) => setPasted(e.target.value)}
         />
-        <PixelButton variant="chip" disabled={!pasted.trim() || busy} onClick={previewPasted}>
-          PREVIEW
-        </PixelButton>
+        <div className="adm-actions">
+          <Button disabled={!pasted.trim() || busy} onClick={previewPasted}>
+            Preview
+          </Button>
+        </div>
       </details>
 
-      {busy && <p className="muted">Reading…</p>}
+      {busy && <p className="adm-muted">Reading…</p>}
       {done && (
-        <p className="admin__ok" role="status">
+        <p className="adm-alert adm-alert--ok" role="status">
           {done}
         </p>
       )}
       {error && (
-        <p className="admin__error" role="alert">
+        <p className="adm-alert adm-alert--error" role="alert">
           {error}
         </p>
       )}
       {lineErrors && (
-        <div className="admin__csv-errors" role="alert">
+        <div className="adm-alert adm-alert--error" role="alert">
           <p>Nothing was imported. Fix these lines and try again:</p>
           <ul>
             {lineErrors.map((e, i) => (
@@ -141,15 +142,15 @@ export function CsvImport({ promptId, onImported }: { promptId: number; onImport
             Preview: <strong>{preview.created}</strong> new, <strong>{preview.updated}</strong> updated,{" "}
             <strong>{preview.unchanged}</strong> unchanged.
           </p>
-          <div className="admin__table-wrap">
-            <table className="admin__table admin__table--preview">
+          <div className="adm-table-wrap">
+            <table className="adm-table">
               <thead>
                 <tr>
-                  <th scope="col" className="admin__num">
+                  <th scope="col" className="adm-num">
                     Line
                   </th>
                   <th scope="col">Answer</th>
-                  <th scope="col" className="admin__num">
+                  <th scope="col" className="adm-num">
                     Score
                   </th>
                   <th scope="col">Trivia</th>
@@ -159,28 +160,28 @@ export function CsvImport({ promptId, onImported }: { promptId: number; onImport
               <tbody>
                 {preview.rows.map((r) => (
                   <tr key={r.line}>
-                    <td className="admin__num muted">{r.line}</td>
+                    <td className="adm-num adm-muted">{r.line}</td>
                     <td>
                       {r.answer}
-                      {r.existing && <span className="muted"> → {r.existing}</span>}
+                      {r.existing && <span className="adm-muted"> → {r.existing}</span>}
                     </td>
-                    <td className="admin__num">{r.score}</td>
-                    <td>{r.trivia ?? <span className="muted">—</span>}</td>
+                    <td className="adm-num">{r.score}</td>
+                    <td>{r.trivia ?? <span className="adm-muted">—</span>}</td>
                     <td>
-                      <span className={`tag tag--${r.action}`}>{ACTION_LABEL[r.action]}</span>
+                      <span className={`adm-badge adm-badge--${r.action}`}>{ACTION_LABEL[r.action]}</span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="admin__actions">
-            <PixelButton variant="chip" disabled={busy || changes === 0} onClick={() => void run(source.text, false)}>
-              {changes === 0 ? "NOTHING TO CHANGE" : `IMPORT ${changes} CHANGE${changes === 1 ? "" : "S"}`}
-            </PixelButton>
-            <PixelButton variant="ghost" onClick={reset}>
-              CANCEL
-            </PixelButton>
+          <div className="adm-actions">
+            <Button variant="primary" disabled={busy || changes === 0} onClick={() => void run(source.text, false)}>
+              {changes === 0 ? "Nothing to change" : `Import ${changes} change${changes === 1 ? "" : "s"}`}
+            </Button>
+            <Button variant="ghost" onClick={reset}>
+              Cancel
+            </Button>
           </div>
         </>
       )}

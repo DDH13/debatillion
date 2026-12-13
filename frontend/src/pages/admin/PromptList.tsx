@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api/admin";
 import type { AdminPromptSummary, PromptStatus } from "../../api/types";
-import { PixelButton } from "../../components/PixelButton";
+import { Button } from "./Button";
 import { useFail } from "./context";
 
 type Sort = "id" | "responses" | "skipped";
@@ -51,24 +51,26 @@ export function PromptList({ selected, version, onSelect }: Props) {
   }, [query, status, version, fail]);
 
   return (
-    <aside className="panel admin__side" aria-label="Prompts">
-      <div className="admin__side-head">
-        <p className="panel__title">PROMPTS{rows ? ` · ${rows.length}` : ""}</p>
-        <PixelButton variant="chip" onClick={() => onSelect("new")} aria-pressed={selected === "new"}>
-          + NEW
-        </PixelButton>
+    <aside className="adm-card adm-sidebar" aria-label="Prompts">
+      <div className="adm-sidebar__head">
+        <h2 className="adm-h2">
+          Prompts {rows && <span className="adm-count">{rows.length}</span>}
+        </h2>
+        <Button variant="primary" small onClick={() => onSelect("new")} aria-pressed={selected === "new"}>
+          New prompt
+        </Button>
       </div>
       <input
         type="search"
-        className="admin__input"
+        className="adm-input"
         placeholder="Search prompts…"
         aria-label="Search prompts"
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      <div className="admin__filters">
+      <div className="adm-filters">
         <select
-          className="admin__input"
+          className="adm-input"
           aria-label="Status filter"
           value={status}
           onChange={(e) => setStatus(e.target.value as PromptStatus | "")}
@@ -78,7 +80,7 @@ export function PromptList({ selected, version, onSelect }: Props) {
           <option value="draft">Draft</option>
           <option value="retired">Retired</option>
         </select>
-        <select className="admin__input" aria-label="Sort prompts" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        <select className="adm-input" aria-label="Sort prompts" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           {SORTS.map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -87,25 +89,25 @@ export function PromptList({ selected, version, onSelect }: Props) {
         </select>
       </div>
       {error && (
-        <p className="admin__error" role="alert">
+        <p className="adm-alert adm-alert--error" role="alert">
           {error}
         </p>
       )}
-      {!rows && !error && <p className="muted">Loading…</p>}
-      {rows && rows.length === 0 && <p className="muted">No prompts match.</p>}
+      {!rows && !error && <p className="adm-muted">Loading…</p>}
+      {rows && rows.length === 0 && <p className="adm-muted">No prompts match.</p>}
       {rows && rows.length > 0 && (
-        <ul className="admin__prompts">
+        <ul className="adm-prompts">
           {[...rows].sort((a, b) => sortKey[sort](b) - sortKey[sort](a) || a.id - b.id).map((r) => (
             <li key={r.id}>
               <button
                 type="button"
-                className="admin__prompt"
+                className="adm-prompt"
                 aria-current={selected === String(r.id) ? "true" : undefined}
                 onClick={() => onSelect(r.id)}
               >
-                <span className="admin__prompt-text">{r.text}</span>
-                <span className="admin__prompt-meta">
-                  <span className={`tag tag--${r.status}`}>{r.status}</span>
+                <span className="adm-prompt__text">{r.text}</span>
+                <span className="adm-prompt__meta">
+                  <span className={`adm-badge adm-badge--${r.status}`}>{r.status}</span>
                   <span>{r.answer_count} answers</span>
                   {r.responses + r.passes + r.timeouts > 0 && (
                     <span title="Players who answered / passed or ran out of time">

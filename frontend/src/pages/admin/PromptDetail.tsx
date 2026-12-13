@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "../../api/admin";
 import { isApiError } from "../../api/client";
 import type { AdminAnswer, AdminPrompt, AdminPromptIn } from "../../api/types";
-import { Loading } from "../../components/Loading";
-import { PixelButton } from "../../components/PixelButton";
 import { AnswerTable } from "./AnswerTable";
+import { Button } from "./Button";
 import { CsvImport } from "./CsvImport";
 import { useFail } from "./context";
 import { EMPTY_PROMPT, PromptForm } from "./PromptForm";
@@ -33,18 +32,18 @@ export function NewPrompt({
   };
 
   return (
-    <div className="panel">
-      <p className="panel__title">NEW PROMPT</p>
-      <p className="muted admin__hint">Save the prompt first, then add answers by hand or from a CSV.</p>
+    <div className="adm-card">
+      <h2 className="adm-h2">New prompt</h2>
+      <p className="adm-muted adm-hint">Save the prompt first, then add answers by hand or from a CSV.</p>
       {error && (
-        <p className="admin__error" role="alert">
+        <p className="adm-alert adm-alert--error" role="alert">
           {error}
         </p>
       )}
-      <PromptForm initial={EMPTY_PROMPT} busy={busy} submitLabel="CREATE" onSubmit={create}>
-        <PixelButton variant="ghost" onClick={onCancel}>
-          CANCEL
-        </PixelButton>
+      <PromptForm initial={EMPTY_PROMPT} busy={busy} submitLabel="Create" onSubmit={create}>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
       </PromptForm>
     </div>
   );
@@ -125,73 +124,73 @@ export function PromptDetail({ id, onChanged, onDeleted }: Props) {
 
   if (loadError) {
     return (
-      <div className="panel panel--error" role="alert">
-        <p className="panel__title">POINT OF ORDER</p>
-        <p>{loadError}</p>
-        <div className="row">
-          <PixelButton variant="chip" onClick={() => void load()}>
-            TRY AGAIN
-          </PixelButton>
+      <div className="adm-card" role="alert">
+        <h2 className="adm-h2">Couldn't load this prompt</h2>
+        <p className="adm-alert adm-alert--error">{loadError}</p>
+        <div className="adm-actions">
+          <Button onClick={() => void load()}>Try again</Button>
         </div>
       </div>
     );
   }
-  if (!prompt) return <Loading text="FETCHING THE MOTION…" />;
+  if (!prompt) return <div className="adm-card adm-muted">Loading…</div>;
 
+  const needed = prompt.min_sample - prompt.responses;
   return (
     <>
-      <div className="panel">
-        <div className="admin__panel-head">
-          <p className="panel__title">PROMPT #{prompt.id}</p>
+      <div className="adm-card">
+        <div className="adm-card__head">
+          <h2 className="adm-h2">Prompt #{prompt.id}</h2>
           {prompt.played && (
-            <span className="tag" title="Scheduled in a round or answered by players">
+            <span className="adm-badge" title="Scheduled in a round or answered by players">
               in use
             </span>
           )}
         </div>
-        <p className="admin__stats" aria-label="Player activity">
-          <span>
-            <b>{prompt.responses}</b> answered
-          </span>
-          <span>
-            <b>{prompt.passes}</b> passed
-          </span>
-          <span>
-            <b>{prompt.timeouts}</b> timed out
-          </span>
-          {prompt.responses < prompt.min_sample && (
-            <span className="muted">
-              “players say” needs {prompt.min_sample - prompt.responses} more answer
-              {prompt.min_sample - prompt.responses === 1 ? "" : "s"}
-            </span>
+        <dl className="adm-stats" aria-label="Player activity">
+          <div>
+            <dt>Answered</dt>
+            <dd>{prompt.responses}</dd>
+          </div>
+          <div>
+            <dt>Passed</dt>
+            <dd>{prompt.passes}</dd>
+          </div>
+          <div>
+            <dt>Timed out</dt>
+            <dd>{prompt.timeouts}</dd>
+          </div>
+          {needed > 0 && (
+            <p className="adm-muted adm-stats__note">
+              “Players say” suggestions appear after {needed} more answer{needed === 1 ? "" : "s"}.
+            </p>
           )}
-        </p>
+        </dl>
         {error && (
-          <p className="admin__error" role="alert">
+          <p className="adm-alert adm-alert--error" role="alert">
             {error}
           </p>
         )}
         {notice && (
-          <p className="admin__ok" role="status">
+          <p className="adm-alert adm-alert--ok" role="status">
             {notice}
           </p>
         )}
-        <PromptForm key={formKey} initial={prompt} busy={busy} submitLabel="SAVE" onSubmit={save}>
+        <PromptForm key={formKey} initial={prompt} busy={busy} submitLabel="Save" onSubmit={save}>
           {prompt.status !== "retired" && (
-            <PixelButton variant="ghost" disabled={busy} onClick={() => save({ status: "retired" })}>
-              RETIRE
-            </PixelButton>
+            <Button disabled={busy} onClick={() => save({ status: "retired" })}>
+              Retire
+            </Button>
           )}
-          <PixelButton
-            variant="ghost"
-            className="admin__danger"
+          <Button
+            variant="danger"
             disabled={busy || prompt.played}
             title={prompt.played ? "Scheduled or played prompts can't be deleted. Retire it instead." : undefined}
             onClick={remove}
             onBlur={() => setConfirmDelete(false)}
           >
-            {confirmDelete ? "REALLY DELETE?" : "DELETE"}
-          </PixelButton>
+            {confirmDelete ? "Confirm delete" : "Delete"}
+          </Button>
         </PromptForm>
       </div>
       <AnswerTable

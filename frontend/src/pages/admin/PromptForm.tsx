@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { AdminPromptIn, PromptStatus } from "../../api/types";
-import { PixelButton } from "../../components/PixelButton";
+import { Button } from "./Button";
 
 export interface PromptFields {
   text: string;
@@ -48,40 +48,54 @@ export function PromptForm({ initial, busy, submitLabel, onSubmit, children }: P
   };
 
   return (
-    <form className="admin__form" onSubmit={submit}>
-      <label className="field">
-        <span className="field__label">Prompt</span>
-        <textarea rows={2} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} required />
+    <form className="adm-form" onSubmit={submit}>
+      <label className="adm-field">
+        <span className="adm-field__label">Prompt</span>
+        <textarea
+          className="adm-input"
+          rows={2}
+          value={text}
+          maxLength={300}
+          onChange={(e) => setText(e.target.value)}
+          required
+        />
       </label>
-      <label className="field">
-        <span className="field__label">Rules note</span>
+      <label className="adm-field">
+        <span className="adm-field__label">Rules note</span>
         <input
+          className="adm-input"
           value={rules}
           maxLength={500}
           placeholder="e.g. Latin or English names accepted"
           onChange={(e) => setRules(e.target.value)}
         />
       </label>
-      <div className="admin__form-row">
-        <label className="field">
-          <span className="field__label">Status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value as PromptStatus)}>
+      <div className="adm-form__row">
+        <label className="adm-field">
+          <span className="adm-field__label">Status</span>
+          <select className="adm-input" value={status} onChange={(e) => setStatus(e.target.value as PromptStatus)}>
             <option value="draft">Draft</option>
             <option value="approved">Approved</option>
             <option value="retired">Retired</option>
           </select>
         </label>
-        <label className="field">
-          <span className="field__label" title="Answers needed before scores stop being provisional">
+        <label className="adm-field">
+          <span className="adm-field__label" title="Answers needed before rarity scores can reach Silver Bullet">
             Min sample
           </span>
-          <input type="number" min={1} value={minSample} onChange={(e) => setMinSample(e.target.value)} />
+          <input
+            className="adm-input"
+            type="number"
+            min={1}
+            value={minSample}
+            onChange={(e) => setMinSample(e.target.value)}
+          />
         </label>
       </div>
-      <div className="admin__actions">
-        <PixelButton variant="chip" type="submit" disabled={!valid || !dirty || busy}>
-          {busy ? "…" : submitLabel}
-        </PixelButton>
+      <div className="adm-actions">
+        <Button variant="primary" type="submit" disabled={!valid || !dirty || busy}>
+          {busy ? "Saving…" : submitLabel}
+        </Button>
         {children}
       </div>
     </form>
