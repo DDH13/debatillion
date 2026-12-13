@@ -1,7 +1,8 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { clearAdminKey, getAdminKey, setAdminKey } from "../../api/admin";
-import { PixelButton } from "../../components/PixelButton";
+import "./admin.css";
+import { Button } from "./Button";
 import { LockContext } from "./context";
 import { NewPrompt, PromptDetail } from "./PromptDetail";
 import { PromptList } from "./PromptList";
@@ -21,22 +22,23 @@ export function Admin() {
     setRejected(false);
   }, []);
 
-  if (!key) {
-    return (
-      <KeyGate
-        rejected={rejected}
-        onUnlock={(k) => {
-          setAdminKey(k);
-          setKey(k);
-          setRejected(false);
-        }}
-      />
-    );
-  }
   return (
-    <LockContext.Provider value={lock}>
-      <Console onSignOut={signOut} />
-    </LockContext.Provider>
+    <div className="adm">
+      {key ? (
+        <LockContext.Provider value={lock}>
+          <Console onSignOut={signOut} />
+        </LockContext.Provider>
+      ) : (
+        <KeyGate
+          rejected={rejected}
+          onUnlock={(k) => {
+            setAdminKey(k);
+            setKey(k);
+            setRejected(false);
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -47,20 +49,19 @@ function KeyGate({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
     if (value.trim()) onUnlock(value.trim());
   };
   return (
-    <main className="page">
-      <header className="page__head">
-        <h2>THE CLERK'S DESK</h2>
-        <p className="muted">Staff only. Enter the admin key to manage prompts and answers.</p>
-      </header>
-      <form className="panel admin-gate" onSubmit={submit}>
+    <main className="adm-gate">
+      <form className="adm-card adm-gate__card" onSubmit={submit}>
+        <h1 className="adm-gate__title">Debatillion admin</h1>
+        <p className="adm-muted">Enter the admin key to manage prompts and answers.</p>
         {rejected && (
-          <p className="notice" role="alert">
+          <p className="adm-alert adm-alert--error" role="alert">
             That key was rejected. Try again.
           </p>
         )}
-        <label className="field">
-          <span className="field__label">Admin key</span>
+        <label className="adm-field">
+          <span className="adm-field__label">Admin key</span>
           <input
+            className="adm-input"
             type="password"
             autoComplete="current-password"
             value={value}
@@ -68,9 +69,9 @@ function KeyGate({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
             autoFocus
           />
         </label>
-        <PixelButton variant="chip" type="submit" disabled={!value.trim()}>
-          UNLOCK
-        </PixelButton>
+        <Button variant="primary" type="submit" disabled={!value.trim()}>
+          Unlock
+        </Button>
       </form>
     </main>
   );
@@ -89,16 +90,21 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
   const selectedId = selected && selected !== "new" ? Number(selected) : null;
 
   return (
-    <main className="page page--wide admin">
-      <header className="page__head admin__head">
-        <h2>THE CLERK'S DESK</h2>
-        <PixelButton variant="ghost" onClick={onSignOut}>
-          LOCK
-        </PixelButton>
+    <>
+      <header className="adm-topbar">
+        <span className="adm-topbar__title">Debatillion admin</span>
+        <nav className="adm-topbar__actions">
+          <a href="/" className="adm-link">
+            Open the game
+          </a>
+          <Button small onClick={onSignOut}>
+            Sign out
+          </Button>
+        </nav>
       </header>
-      <div className="admin__grid">
+      <main className="adm-layout">
         <PromptList selected={selected} version={version} onSelect={select} />
-        <section className="admin__main" aria-label="Prompt editor">
+        <section className="adm-main" aria-label="Prompt editor">
           {selected === "new" ? (
             <NewPrompt
               onCreated={(id) => {
@@ -118,10 +124,10 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
               }}
             />
           ) : (
-            <div className="panel admin__empty muted">Pick a prompt from the list, or start a new one.</div>
+            <div className="adm-card adm-empty adm-muted">Pick a prompt from the list, or create a new one.</div>
           )}
         </section>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }
