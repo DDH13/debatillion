@@ -7,12 +7,18 @@ import type { AppEnv } from "./routes/util";
 import { systemClock, type Clock } from "./services/clock";
 import { GameError, HttpError } from "./services/errors";
 
-/** The API app. Tests build one with a FakeClock; production uses the system clock. */
-export function createApp({ clock = systemClock }: { clock?: Clock } = {}) {
+type Fetch = (url: string) => Promise<Response>;
+
+/**
+ * The API app. Tests build one with a FakeClock (and a fake `fetch` for outbound calls);
+ * production uses the system clock and the real fetch.
+ */
+export function createApp({ clock = systemClock, fetch: fetcher }: { clock?: Clock; fetch?: Fetch } = {}) {
+  const outbound: Fetch = fetcher ?? ((url) => fetch(url));
   const app = new Hono<AppEnv>();
 
   app.use("*", async (c, next) => {
-    c.set("ctx", { db: c.env.DB, clock, cfg: loadConfig(c.env) });
+    c.set("ctx", { db: c.env.DB, clock, cfg: loadConfig(c.env), fetch: outbound });
     await next();
   });
 

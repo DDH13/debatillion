@@ -7,6 +7,9 @@ import type {
   AdminPromptSummary,
   AnswerCsvResult,
   PromptStatus,
+  SheetApplyResult,
+  SheetApplyRow,
+  SheetPreview,
 } from "./types";
 
 /** The admin key lives apart from the player token: admin calls never send a bearer token. */
@@ -94,6 +97,10 @@ export const adminApi = {
   updateAnswer: (id: number, data: Partial<AdminAnswerIn>) =>
     adminRequest<AdminAnswer>("PATCH", `/answers/${id}`, { json: data }),
   deleteAnswer: (id: number) => adminRequest<void>("DELETE", `/answers/${id}`),
+  previewSheet: (promptId: number, url: string) =>
+    adminRequest<SheetPreview>("POST", `/prompts/${promptId}/answers/sheet/preview`, { json: { url } }),
+  applySheet: (promptId: number, rows: SheetApplyRow[]) =>
+    adminRequest<SheetApplyResult>("POST", `/prompts/${promptId}/answers/sheet/apply`, { json: { rows } }),
   importCsv: (promptId: number, csv: string, dryRun: boolean) =>
     adminRequest<AnswerCsvResult>("POST", `/prompts/${promptId}/answers/import?dry_run=${dryRun}`, {
       text: csv,

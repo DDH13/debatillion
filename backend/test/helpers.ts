@@ -41,10 +41,21 @@ interface CallOptions {
   params?: Record<string, string>;
 }
 
-/** An HTTP client against the app with a FakeClock (starts 2026-03-10 12:00 UTC). */
+/**
+ * An HTTP client against the app with a FakeClock (starts 2026-03-10 12:00 UTC). Outbound
+ * fetches are answered from `sheets` (URL -> response); any other URL fails the call.
+ */
 export function makeClient() {
   const clock = new FakeClock(START);
-  const app = createApp({ clock });
+  const sheets = new Map<string, () => Response>();
+  const app = createApp({
+    clock,
+    fetch: async (url) => {
+      const respond = sheets.get(url);
+      if (!respond) throw new Error(`no network in tests: ${url}`);
+      return respond();
+    },
+  });
   const call = async (method: string, path: string, opts: CallOptions = {}): Promise<Res> => {
     const qs = opts.params ? `?${new URLSearchParams(opts.params)}` : "";
     const headers: Record<string, string> = { ...opts.headers };
@@ -59,6 +70,7 @@ export function makeClient() {
   };
   return {
     clock,
+    sheets,
     get: (path: string, opts?: CallOptions) => call("GET", path, opts),
     post: (path: string, opts?: CallOptions) => call("POST", path, opts),
     patch: (path: string, opts?: CallOptions) => call("PATCH", path, opts),

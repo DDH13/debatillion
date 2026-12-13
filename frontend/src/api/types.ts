@@ -199,3 +199,42 @@ export interface CsvLineError {
   line: number;
   message: string;
 }
+
+// ---- Google Sheet import ----
+
+export interface SheetPlanRow {
+  line: number;
+  /** The text in the sheet. */
+  answer: string;
+  /** The stored answer it updates, when matched through an alias or another spelling. */
+  existing: string | null;
+  points: number;
+  aliases: string[];
+  trivia: string | null;
+  action: "create" | "update" | "unchanged";
+}
+
+export interface SheetPreview {
+  /** Cell A1 of the tab. */
+  question: string;
+  created: number;
+  updated: number;
+  unchanged: number;
+  /** Short-name prompts must be imported in one request. */
+  short_names: boolean;
+  rows: SheetPlanRow[];
+  warnings: string[];
+}
+
+export interface SheetApplyRow {
+  text: string;
+  points: number;
+  aliases: string[];
+  trivia: string | null;
+}
+
+export interface SheetApplyResult {
+  answers_created: number;
+  aliases_created: number;
+  warnings: string[];
+}

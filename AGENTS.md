@@ -87,3 +87,8 @@ Prompts are curated YAML (`backend/seed/prompts.yaml`). The format is documented
 `yes`/`no`/`on`. Importing is idempotent: prompts are keyed by text and answers by display text,
 and nothing gets deleted. In flow-style YAML, quote any display text that contains
 `, ? ' : & ! #`. Lists you aren't sure are accurate go in as `status: draft`.
+
+The admin console can also fill one prompt's answers from a Google Sheet tab shared as "anyone
+with the link" (`services/sheetImport.ts`: same layout as the curated sheet, written through
+`importContent`). The Worker fetches the tab's CSV export through `ctx.fetch`, which tests replace
+with the fake in `makeClient().sheets`.
