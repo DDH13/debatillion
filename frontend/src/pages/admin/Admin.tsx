@@ -6,6 +6,7 @@ import { Button } from "./Button";
 import { LockContext } from "./context";
 import { NewPrompt, PromptDetail } from "./PromptDetail";
 import { PromptList } from "./PromptList";
+import { Schedule } from "./Schedule";
 
 export function Admin() {
   const [key, setKey] = useState(getAdminKey);
@@ -42,7 +43,13 @@ export function Admin() {
   );
 }
 
-function KeyGate({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: string) => void }) {
+function KeyGate({
+  rejected,
+  onUnlock,
+}: {
+  rejected: boolean;
+  onUnlock: (key: string) => void;
+}) {
   const [value, setValue] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -52,7 +59,9 @@ function KeyGate({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
     <main className="adm-gate">
       <form className="adm-card adm-gate__card" onSubmit={submit}>
         <h1 className="adm-gate__title">Debatillion admin</h1>
-        <p className="adm-muted">Enter the admin key to manage prompts and answers.</p>
+        <p className="adm-muted">
+          Enter the admin key to manage prompts and answers.
+        </p>
         {rejected && (
           <p className="adm-alert adm-alert--error" role="alert">
             That key was rejected. Try again.
@@ -80,10 +89,12 @@ function KeyGate({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
 function Console({ onSignOut }: { onSignOut: () => void }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get("prompt");
+  const view = params.get("view") === "schedule" ? "schedule" : "prompts";
   const [version, setVersion] = useState(0);
 
   const select = useCallback(
-    (id: number | "new" | null) => setParams(id === null ? {} : { prompt: String(id) }),
+    (id: number | "new" | null) =>
+      setParams(id === null ? {} : { prompt: String(id) }),
     [setParams],
   );
   const bump = useCallback(() => setVersion((v) => v + 1), []);
@@ -93,6 +104,30 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
     <>
       <header className="adm-topbar">
         <span className="adm-topbar__title">Debatillion admin</span>
+        <nav className="adm-tabs" aria-label="Sections">
+          <a
+            href="/admin"
+            className={`adm-tab${view === "prompts" ? " adm-tab--on" : ""}`}
+            aria-current={view === "prompts" ? "page" : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              setParams({});
+            }}
+          >
+            Prompts
+          </a>
+          <a
+            href="/admin?view=schedule"
+            className={`adm-tab${view === "schedule" ? " adm-tab--on" : ""}`}
+            aria-current={view === "schedule" ? "page" : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              setParams({ view: "schedule" });
+            }}
+          >
+            Schedule
+          </a>
+        </nav>
         <nav className="adm-topbar__actions">
           <a href="/" className="adm-link">
             Open the game
@@ -102,32 +137,40 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
           </Button>
         </nav>
       </header>
-      <main className="adm-layout">
-        <PromptList selected={selected} version={version} onSelect={select} />
-        <section className="adm-main" aria-label="Prompt editor">
-          {selected === "new" ? (
-            <NewPrompt
-              onCreated={(id) => {
-                bump();
-                select(id);
-              }}
-              onCancel={() => select(null)}
-            />
-          ) : selectedId !== null && Number.isInteger(selectedId) ? (
-            <PromptDetail
-              key={selectedId}
-              id={selectedId}
-              onChanged={bump}
-              onDeleted={() => {
-                bump();
-                select(null);
-              }}
-            />
-          ) : (
-            <div className="adm-card adm-empty adm-muted">Pick a prompt from the list, or create a new one.</div>
-          )}
-        </section>
-      </main>
+      {view === "schedule" ? (
+        <main className="adm-single">
+          <Schedule />
+        </main>
+      ) : (
+        <main className="adm-layout">
+          <PromptList selected={selected} version={version} onSelect={select} />
+          <section className="adm-main" aria-label="Prompt editor">
+            {selected === "new" ? (
+              <NewPrompt
+                onCreated={(id) => {
+                  bump();
+                  select(id);
+                }}
+                onCancel={() => select(null)}
+              />
+            ) : selectedId !== null && Number.isInteger(selectedId) ? (
+              <PromptDetail
+                key={selectedId}
+                id={selectedId}
+                onChanged={bump}
+                onDeleted={() => {
+                  bump();
+                  select(null);
+                }}
+              />
+            ) : (
+              <div className="adm-card adm-empty adm-muted">
+                Pick a prompt from the list, or create a new one.
+              </div>
+            )}
+          </section>
+        </main>
+      )}
     </>
   );
 }

@@ -74,6 +74,7 @@ export function makeClient() {
     get: (path: string, opts?: CallOptions) => call("GET", path, opts),
     post: (path: string, opts?: CallOptions) => call("POST", path, opts),
     patch: (path: string, opts?: CallOptions) => call("PATCH", path, opts),
+    put: (path: string, opts?: CallOptions) => call("PUT", path, opts),
     delete: (path: string, opts?: CallOptions) => call("DELETE", path, opts),
   };
 }

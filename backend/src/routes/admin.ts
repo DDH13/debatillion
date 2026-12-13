@@ -7,12 +7,14 @@ import {
   AdminPromptIn,
   AdminPromptPatch,
   PROMPT_STATUSES,
+  ScheduleDayIn,
   SheetApplyIn,
   SheetLinkIn,
 } from "../schemas";
 import * as content from "../services/adminContent";
-import { gameDay } from "../services/clock";
+import { addDays, gameDay } from "../services/clock";
 import { HttpError } from "../services/errors";
+import * as schedule from "../services/schedule";
 import { ContentImportError, importContent, parseContent } from "../services/importer";
 import { rescoreRound } from "../services/rescore";
 import * as sheet from "../services/sheetImport";
@@ -39,6 +41,46 @@ admin.post("/rounds/schedule", async (c) => {
   const out = [];
   for (const r of created) out.push(await roundOut(db, r.id, NOBODY));
   return c.json({ created: out, warning });
+});
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A YYYY-MM-DD path or query value that is a real date. */
+function dateValue(raw: string | undefined, where: string[]): string {
+  if (!raw || !ISO_DATE.test(raw) || addDays(raw, 0) !== raw) {
+    throw new HttpError(422, [{ loc: where, msg: "Input should be a date (YYYY-MM-DD)", type: "date_parsing" }]);
+  }
+  return raw;
+}
+
+/** The daily schedule from `from` to `to` (default: a week ago to four weeks ahead, at most a year). */
+admin.get("/schedule", async (c) => {
+  const { db, clock } = c.get("ctx");
+  const today = gameDay(clock);
+  const from = c.req.query("from") === undefined ? addDays(today, -7) : dateValue(c.req.query("from"), ["query", "from"]);
+  const to = c.req.query("to") === undefined ? addDays(today, 28) : dateValue(c.req.query("to"), ["query", "to"]);
+  if (to < from || to > addDays(from, 366)) {
+    throw new HttpError(422, [{ loc: ["query", "to"], msg: "Input should be within a year after from", type: "value_error" }]);
+  }
+  return c.json(await schedule.getSchedule(db, today, from, to));
+});
+
+/** Body: {"prompt_ids": [...]}: the day's round, in order. */
+admin.put("/schedule/:date", async (c) => {
+  const { db, clock } = c.get("ctx");
+  const today = gameDay(clock);
+  const day = dateValue(c.req.param("date"), ["path", "date"]);
+  if (day > addDays(today, 366)) throw new HttpError(422, [{ loc: ["path", "date"], msg: "Input should be within a year", type: "value_error" }]);
+  const { prompt_ids } = (await jsonBody(c, ScheduleDayIn))!;
+  await schedule.setDay(db, today, day, prompt_ids);
+  return c.json(await schedule.getSchedule(db, today, day, day));
+});
+
+/** Remove the day's round, so it is picked automatically again. */
+admin.delete("/schedule/:date", async (c) => {
+  const { db, clock } = c.get("ctx");
+  await schedule.clearDay(db, gameDay(clock), dateValue(c.req.param("date"), ["path", "date"]));
+  return c.body(null, 204);
 });
 
 admin.post("/rounds/:round_id/rescore", async (c) => {

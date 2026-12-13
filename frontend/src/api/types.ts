@@ -238,3 +238,30 @@ export interface SheetApplyResult {
   aliases_created: number;
   warnings: string[];
 }
+
+// ---- Daily schedule ----
+
+export interface ScheduledPrompt {
+  position: number;
+  prompt_id: number;
+  text: string;
+  status: PromptStatus;
+}
+
+export interface ScheduledDay {
+  date: string;
+  round_id: number | null;
+  number: number | null;
+  /** Plays started on this round. */
+  plays: number;
+  /** Not in the past and nobody has started it. */
+  editable: boolean;
+  prompts: ScheduledPrompt[];
+}
+
+export interface Schedule {
+  today: string;
+  days: ScheduledDay[];
+  /** Every daily date each prompt is scheduled on, keyed by prompt id. */
+  prompt_days: Record<string, string[]>;
+}
