@@ -7,6 +7,7 @@ import type {
   AdminPromptSummary,
   AnswerCsvResult,
   PromptStatus,
+  Schedule,
   SheetApplyResult,
   SheetApplyRow,
   SheetPreview,
@@ -78,9 +79,9 @@ export interface PromptFilter {
   q?: string;
 }
 
-function query(filter: PromptFilter): string {
+function query(filter: object): string {
   const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(filter)) if (v) params.set(k, v);
+  for (const [k, v] of Object.entries(filter)) if (v) params.set(k, String(v));
   const s = params.toString();
   return s ? `?${s}` : "";
 }
@@ -101,6 +102,11 @@ export const adminApi = {
     adminRequest<SheetPreview>("POST", `/prompts/${promptId}/answers/sheet/preview`, { json: { url } }),
   applySheet: (promptId: number, rows: SheetApplyRow[]) =>
     adminRequest<SheetApplyResult>("POST", `/prompts/${promptId}/answers/sheet/apply`, { json: { rows } }),
+  schedule: (range: { from?: string; to?: string } = {}) =>
+    adminRequest<Schedule>("GET", `/schedule${query(range)}`),
+  setDay: (date: string, promptIds: number[]) =>
+    adminRequest<Schedule>("PUT", `/schedule/${date}`, { json: { prompt_ids: promptIds } }),
+  clearDay: (date: string) => adminRequest<void>("DELETE", `/schedule/${date}`),
   importCsv: (promptId: number, csv: string, dryRun: boolean) =>
     adminRequest<AnswerCsvResult>("POST", `/prompts/${promptId}/answers/import?dry_run=${dryRun}`, {
       text: csv,

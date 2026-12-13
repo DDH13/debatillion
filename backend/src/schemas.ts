@@ -76,3 +76,8 @@ export const SheetApplyIn = z.object({
     }),
   ).check(z.minLength(1), z.maxLength(250)),
 });
+
+/** A day's round, in order. Limits are checked in services/schedule.ts. */
+export const ScheduleDayIn = z.object({
+  prompt_ids: z.array(z.int()).check(z.maxLength(50)),
+});

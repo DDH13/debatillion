@@ -92,3 +92,9 @@ The admin console can also fill one prompt's answers from a Google Sheet tab sha
 with the link" (`services/sheetImport.ts`: same layout as the curated sheet, written through
 `importContent`). The Worker fetches the tab's CSV export through `ctx.fetch`, which tests replace
 with the fake in `makeClient().sheets`.
+
+Admins can hand-pick each day's prompts (`services/schedule.ts`, `/admin/schedule`). A day
+can change only while it isn't past and no play has started; writes are conditional on that.
+After any change the open rounds are renumbered by date, so `#N` stays in date order without
+moving a number anyone has seen. Days left empty are filled by the nightly job with prompts no
+daily has used yet; once those run out, an empty day has no round.
