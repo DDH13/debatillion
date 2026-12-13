@@ -5,6 +5,7 @@ import type { AdminAnswer, AdminPrompt, AdminPromptIn } from "../../api/types";
 import { AnswerTable } from "./AnswerTable";
 import { Button } from "./Button";
 import { CsvImport } from "./CsvImport";
+import { SheetImport } from "./SheetImport";
 import { useFail } from "./context";
 import { EMPTY_PROMPT, PromptForm } from "./PromptForm";
 
@@ -193,6 +194,14 @@ export function PromptDetail({ id, onChanged, onDeleted }: Props) {
           </Button>
         </PromptForm>
       </div>
+      <SheetImport
+        promptId={prompt.id}
+        promptText={prompt.text}
+        onImported={() => {
+          void load();
+          onChanged();
+        }}
+      />
       <AnswerTable
         promptId={prompt.id}
         responses={prompt.responses}

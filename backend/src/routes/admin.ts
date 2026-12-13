@@ -1,12 +1,21 @@
 /** Admin routes (X-Admin-Key): content import, scheduling, rescoring, and the content console. */
 import { Hono } from "hono";
 import { one } from "../db";
-import { AdminAnswerIn, AdminAnswerPatch, AdminPromptIn, AdminPromptPatch, PROMPT_STATUSES } from "../schemas";
+import {
+  AdminAnswerIn,
+  AdminAnswerPatch,
+  AdminPromptIn,
+  AdminPromptPatch,
+  PROMPT_STATUSES,
+  SheetApplyIn,
+  SheetLinkIn,
+} from "../schemas";
 import * as content from "../services/adminContent";
 import { gameDay } from "../services/clock";
 import { HttpError } from "../services/errors";
 import { ContentImportError, importContent, parseContent } from "../services/importer";
 import { rescoreRound } from "../services/rescore";
+import * as sheet from "../services/sheetImport";
 import { NOBODY, roundOut, scheduleDailyRounds } from "../services/rounds";
 import { boolQuery, intParam, intQuery, jsonBody, requireAdmin, type AppEnv } from "./util";
 
@@ -115,6 +124,30 @@ admin.post("/prompts/:prompt_id/answers/import", async (c) => {
     if (err instanceof content.CsvImportError) {
       return c.json({ error: "invalid_csv", detail: err.message, errors: err.errors }, 422);
     }
+    throw err;
+  }
+});
+
+/**
+ * Body: {"url": "<Google Sheets link to one tab>"}. Reads the tab (format in
+ * services/sheetImport.ts) and returns what importing it would change, writing nothing.
+ */
+admin.post("/prompts/:prompt_id/answers/sheet/preview", async (c) => {
+  const { db, fetch } = c.get("ctx");
+  const promptId = intParam(c, "prompt_id");
+  const { url } = (await jsonBody(c, SheetLinkIn))!;
+  const parsed = sheet.parseSheetCsv(await sheet.fetchSheetCsv(fetch, url));
+  return c.json(await sheet.previewSheet(db, promptId, parsed));
+});
+
+/** Body: {"rows": [...]}, rows of a preview. Send a short_names prompt's rows in one request. */
+admin.post("/prompts/:prompt_id/answers/sheet/apply", async (c) => {
+  const promptId = intParam(c, "prompt_id");
+  const { rows } = (await jsonBody(c, SheetApplyIn))!;
+  try {
+    return c.json(await sheet.applySheetRows(c.get("ctx").db, promptId, rows as sheet.SheetApplyRow[]));
+  } catch (err) {
+    if (err instanceof ContentImportError) throw new HttpError(422, err.message);
     throw err;
   }
 });

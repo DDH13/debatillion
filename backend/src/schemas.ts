@@ -10,10 +10,10 @@ export const PROMPT_STATUSES = ["draft", "approved", "retired"] as const;
 const str = (min: number, max: number) => z.string().check(z.minLength(min), z.maxLength(max));
 const optNull = <T extends z.core.SomeType>(schema: T) => z.optional(z.nullable(schema));
 const intBetween = (min: number, max = Number.MAX_SAFE_INTEGER) => z.int().check(z.gte(min), z.lte(max));
-/** Fixed points: one of the tiers' points, or null to score by rarity. */
-const fixedPoints = z.nullable(
-  z.int().check(z.refine((v) => TIER_POINTS.includes(v), `Input should be one of ${TIER_POINTS.join(", ")}`)),
-);
+/** One of the tiers' points. */
+const tierPoints = z.int().check(z.refine((v) => TIER_POINTS.includes(v), `Input should be one of ${TIER_POINTS.join(", ")}`));
+/** Fixed points, or null to score by rarity. */
+const fixedPoints = z.nullable(tierPoints);
 
 export const PlayerCreate = z.object({
   display_name: optNull(str(0, 40)),
@@ -59,4 +59,20 @@ export const AdminAnswerPatch = z.object({
   is_gem: optNull(z.boolean()),
   trivia: optNull(str(0, 1000)),
   aliases: optNull(z.array(z.string())),
+});
+
+export const SheetLinkIn = z.object({
+  url: str(1, 2000),
+});
+
+/** One part of a sheet import: rows from its preview, sent as-is (at most 250 per request). */
+export const SheetApplyIn = z.object({
+  rows: z.array(
+    z.object({
+      text: str(1, 200),
+      points: tierPoints,
+      aliases: z.array(str(1, 200)).check(z.maxLength(100)),
+      trivia: z.nullable(str(0, 1000)),
+    }),
+  ).check(z.minLength(1), z.maxLength(250)),
 });

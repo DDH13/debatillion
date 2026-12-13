@@ -19,6 +19,8 @@ vi.mock("../../api/admin", async (importOriginal) => {
       updateAnswer: vi.fn(),
       deleteAnswer: vi.fn(),
       importCsv: vi.fn(),
+      previewSheet: vi.fn(),
+      applySheet: vi.fn(),
     },
   };
 });
@@ -204,6 +206,75 @@ describe("admin console", () => {
     });
   });
 
+  it("previews a Google Sheet tab, then imports the changes", async () => {
+    localStorage.setItem(ADMIN_KEY, "sekrit");
+    const user = userEvent.setup();
+    const link = "https://docs.google.com/spreadsheets/d/abc/edit?gid=7#gid=7";
+    mocked.previewSheet.mockResolvedValue({
+      question: "Name a logical fallacy",
+      created: 1,
+      updated: 1,
+      unchanged: 1,
+      short_names: false,
+      warnings: ["line 5: 'Strawman' repeats line 2; its aliases were merged into it"],
+      rows: [
+        { line: 2, answer: "Strawman", existing: "Straw man", points: 30, aliases: [], trivia: null, action: "update" },
+        { line: 3, answer: "Ad hominem", existing: null, points: 85, aliases: [], trivia: null, action: "unchanged" },
+        { line: 4, answer: "Red herring", existing: null, points: 10, aliases: ["red-herring"], trivia: "Fishy", action: "create" },
+      ],
+    });
+    mocked.applySheet.mockResolvedValue({ answers_created: 1, aliases_created: 2, warnings: [] });
+    renderAdmin("/admin?prompt=1");
+
+    await user.type(await screen.findByLabelText("Google Sheet link"), link);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(mocked.previewSheet).toHaveBeenCalledWith(1, link);
+    expect(await screen.findByText(/1 note about the sheet/)).toBeInTheDocument();
+    // Unchanged rows are hidden until asked for.
+    expect(screen.getByText("Red herring")).toBeInTheDocument();
+    expect(screen.queryByText("Ad hominem", { selector: "td" })).toBeNull();
+    await user.click(screen.getByLabelText("Show unchanged rows"));
+    expect(screen.getByText("Ad hominem", { selector: "td" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Import 2 changes" }));
+    expect(mocked.applySheet).toHaveBeenCalledWith(1, [
+      { text: "Straw man", points: 30, aliases: [], trivia: null },
+      { text: "Ad hominem", points: 85, aliases: [], trivia: null },
+      { text: "Red herring", points: 10, aliases: ["red-herring"], trivia: "Fishy" },
+    ]);
+    expect(await screen.findByText(/Imported: 1 new answer, 1 updated, 1 unchanged/)).toBeInTheDocument();
+    expect(mocked.prompt).toHaveBeenCalledTimes(2); // reloaded after the import
+    expect(localStorage.getItem("debatillion.sheetLink.1")).toBe(link); // remembered for next time
+  });
+
+  it("imports a big tab in parts", async () => {
+    localStorage.setItem(ADMIN_KEY, "sekrit");
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 450 }, (_, i) => ({
+      line: i + 2, answer: `Answer ${i}`, existing: null, points: 85, aliases: [], trivia: null, action: "create" as const,
+    }));
+    mocked.previewSheet.mockResolvedValue({ question: "Q", created: 450, updated: 0, unchanged: 0, short_names: false, warnings: [], rows });
+    mocked.applySheet.mockImplementation(async (_: number, part: unknown[]) => ({ answers_created: part.length, aliases_created: 0, warnings: [] }));
+    renderAdmin("/admin?prompt=1");
+    await user.type(await screen.findByLabelText("Google Sheet link"), "https://docs.google.com/spreadsheets/d/abc");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await user.click(await screen.findByRole("button", { name: "Import 450 changes" }));
+    expect(await screen.findByText(/Imported: 450 new answers/)).toBeInTheDocument();
+    expect(mocked.applySheet.mock.calls.map((c) => c[1].length)).toEqual([200, 200, 50]);
+  });
+
+  it("explains why a sheet couldn't be read", async () => {
+    localStorage.setItem(ADMIN_KEY, "sekrit");
+    const user = userEvent.setup();
+    mocked.previewSheet.mockRejectedValue(
+      new ApiError(422, "invalid_sheet", "Google wouldn't share that sheet.", { errors: [] }),
+    );
+    renderAdmin("/admin?prompt=1");
+    await user.type(await screen.findByLabelText("Google Sheet link"), "https://docs.google.com/spreadsheets/d/abc");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByText("Google wouldn't share that sheet.")).toBeInTheDocument();
+  });
+
   it("previews a CSV, then imports it", async () => {
     localStorage.setItem(ADMIN_KEY, "sekrit");
     const user = userEvent.setup();
@@ -222,7 +293,8 @@ describe("admin console", () => {
     renderAdmin("/admin?prompt=1");
 
     const csv = "STRAWMAN,12\nRed herring,5,A fishy distraction\n";
-    await user.upload(await screen.findByLabelText(/Choose file/), new File([csv], "answers.csv", { type: "text/csv" }));
+    await user.click(await screen.findByText("Import from a CSV file instead"));
+    await user.upload(screen.getByLabelText(/Choose file/), new File([csv], "answers.csv", { type: "text/csv" }));
     expect(await screen.findByText("A fishy distraction")).toBeInTheDocument();
     expect(mocked.importCsv).toHaveBeenLastCalledWith(1, csv, true);
 
@@ -239,9 +311,10 @@ describe("admin console", () => {
       new ApiError(422, "invalid_csv", "bad", { errors: [{ line: 3, message: "score must be a whole number ≥ 0, got 'x'" }] }),
     );
     renderAdmin("/admin?prompt=1");
-    await user.click(await screen.findByText("…or paste CSV"));
+    await user.click(await screen.findByText("Import from a CSV file instead"));
+    await user.click(screen.getByText("…or paste CSV"));
     await user.type(screen.getByLabelText("CSV text"), "a,1{enter}b,2{enter}c,x");
-    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await user.click(screen.getByRole("button", { name: "Preview CSV" }));
     const alert = await screen.findByText(/Fix these lines/);
     expect(within(alert.parentElement!).getByText(/Line 3: score must be/)).toBeInTheDocument();
   });

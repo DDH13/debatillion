@@ -35,4 +35,6 @@ export interface Ctx {
   db: D1Database;
   clock: Clock;
   cfg: Config;
+  /** Outbound HTTP (reading Google Sheets). Tests pass a fake. */
+  fetch: (url: string) => Promise<Response>;
 }

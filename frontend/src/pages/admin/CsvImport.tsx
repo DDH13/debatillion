@@ -82,8 +82,8 @@ export function CsvImport({ promptId, onImported }: { promptId: number; onImport
   const changes = preview ? preview.created + preview.updated : 0;
 
   return (
-    <div className="adm-card">
-      <h2 className="adm-h2">Import answers from CSV</h2>
+    <details className="adm-card adm-collapsible">
+      <summary className="adm-h2">Import from a CSV file instead</summary>
       <p className="adm-muted adm-hint">
         One answer per line: <code>answer,score,trivia</code>. Trivia is optional and a header row is fine. Answers
         that already exist (by text or alias) are updated; nothing is deleted. Quote any text that contains commas.
@@ -107,7 +107,7 @@ export function CsvImport({ promptId, onImported }: { promptId: number; onImport
         />
         <div className="adm-actions">
           <Button disabled={!pasted.trim() || busy} onClick={previewPasted}>
-            Preview
+            Preview CSV
           </Button>
         </div>
       </details>
@@ -185,6 +185,6 @@ export function CsvImport({ promptId, onImported }: { promptId: number; onImport
           </div>
         </>
       )}
-    </div>
+    </details>
   );
 }
